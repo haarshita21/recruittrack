@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:5000";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 const TOKEN_KEY = "recruittrack_auth_token";
 
 export function getStoredToken() {
@@ -35,12 +35,20 @@ async function requestJson(endpoint, options = {}) {
     data = null;
   }
 
-  if (!response.ok) {
-    const message = (data && data.error) || `Request failed (${response.status})`;
-    const err = new Error(message);
-    err.status = response.status;
-    throw err;
-  }
+  
+if (!response.ok) {
+  const message =
+    (data && (data.error || (
+      typeof data.detail === "string"
+        ? data.detail
+        : null
+    ))) || `Request failed (${response.status})`;
+
+  const err = new Error(message);
+  err.status = response.status;
+  throw err;
+}
+
 
   return data;
 }
