@@ -1,0 +1,64 @@
+# RecruitTrack — Institutional Recruitment Intelligence System
+
+A full-stack DBMS placement intelligence platform built with **React + Vite + Chart.js + Lucide Icons**, **Python + Flask**, and **MySQL 8.0** (`recruittrack` database).
+
+---
+
+## Demonstration Login Accounts
+
+> Passwords are stored using secure PBKDF2-SHA256 hashes in MySQL (`app_users`) and are never hardcoded into the frontend.
+
+| Role | Email | Password | Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Administrator** | `admin@recruittrack.rvce.edu.in` | `Admin@123` | Upload Excel files, manage companies/drives, approve alumni accounts, approve/reject testimonies |
+| **Current Student** | `aditya.cs22@rvce.edu.in` | `Student@123` | View dashboard, companies, placement history, assessments, analytics, and **approved** testimonies (read-only) |
+| **Approved Alumnus** | `rahul.cs21@rvce.edu.in` | `Alumni@123` | View all information and submit **voice-transcribed or typed testimonies** |
+| **Pending Alumnus** *(optional approval demo)* | `ananya.cs21@rvce.edu.in` | `Alumni@123` | Starts `INACTIVE` (pending admin approval); testimony submission unlocks after Admin approves in Admin Panel |
+
+You can also register a new Alumni account directly from the **Register Alumni / Student** tab on the login screen.
+
+---
+
+## Excel Demonstration Files
+
+Two ready-to-import demonstration workbooks are located in [`sample_imports/`](sample_imports/):
+
+1. `RecruitTrack_Demo_Batch1_MultiSheet.xlsx` — Relational multi-sheet workbook (`companies`, `placement_drives`, `assessments`, `students`, `applications`, `student_experiences`).
+2. `RecruitTrack_Demo_Batch2_Combined.xlsx` — Combined single-sheet placement report (including overlapping records to verify duplicate skipping).
+
+You can also download both files directly from **Admin Panel → Excel Import** or upload your own `.xlsx` workbooks with matching or aliased column headers.
+
+---
+
+## Windows PowerShell Startup Instructions
+
+### 1. Backend (Flask + MySQL)
+
+Ensure MySQL 8.0 is running and `backend/.env` contains your database credentials (`DB_HOST`, `DB_PORT`, `DB_NAME=recruittrack`, `DB_USER`, `DB_PASSWORD`).
+
+```powershell
+cd C:\Users\haars\Desktop\dbms\RecruitTrack\backend
+pip install -r requirements.txt
+python seed_users.py
+python app.py
+```
+
+The Flask API starts at `http://127.0.0.1:5000`.
+
+### 2. Frontend (React + Vite)
+
+Open a **second** PowerShell terminal:
+
+```powershell
+cd C:\Users\haars\Desktop\dbms\RecruitTrack\frontend
+npm install
+npm run dev
+```
+
+Open the URL printed by Vite (typically `http://localhost:5173`) in Google Chrome or Microsoft Edge (recommended for browser Web Speech API voice recognition).
+
+---
+
+## Optional: Search API Key
+
+The **Company Explorer → Live Web Intel** feature retrieves recent articles (last 90 days) from live public Google News RSS and Bing News RSS feeds out of the box with no API key required. Optionally, you can add `SERPER_API_KEY=...` to `backend/.env` to also include Serper Google News API results.

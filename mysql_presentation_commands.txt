@@ -1,0 +1,245 @@
+================================================================================
+RECRUITTRACK — MYSQL PRESENTATION & DEMO COMMANDS CHEAT SHEET
+Database: recruittrack (MySQL 8.0)
+================================================================================
+
+1. CONNECT TO MYSQL IN POWERSHELL
+--------------------------------------------------------------------------------
+mysql -u root -p"rishu@123" recruittrack
+
+
+2. CHECK ALL 10 TABLES & STRUCTURE (FOR DBMS SCHEMA EXPLANATION)
+--------------------------------------------------------------------------------
+SHOW TABLES;
+
+SELECT table_name, table_rows
+FROM information_schema.tables
+WHERE table_schema = 'recruittrack'
+ORDER BY table_name;
+
+DESCRIBE companies;
+DESCRIBE placement_drives;
+DESCRIBE assessments;
+DESCRIBE assessment_topics;
+DESCRIBE students;
+DESCRIBE app_users;
+DESCRIBE applications;
+DESCRIBE student_experiences;
+DESCRIBE sources;
+DESCRIBE import_batches;
+
+-- Show all Foreign Key relationships in recruittrack:
+SELECT
+    TABLE_NAME,
+    COLUMN_NAME,
+    CONSTRAINT_NAME,
+    REFERENCED_TABLE_NAME,
+    REFERENCED_COLUMN_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = 'recruittrack'
+  AND REFERENCED_TABLE_NAME IS NOT NULL
+ORDER BY TABLE_NAME;
+
+
+3. CHECK LIVE ROW COUNTS ACROSS ALL TABLES (BEFORE & AFTER EXCEL UPLOAD)
+--------------------------------------------------------------------------------
+SELECT 'companies' AS table_name, COUNT(*) AS row_count FROM companies
+UNION ALL SELECT 'placement_drives', COUNT(*) FROM placement_drives
+UNION ALL SELECT 'assessments', COUNT(*) FROM assessments
+UNION ALL SELECT 'assessment_topics', COUNT(*) FROM assessment_topics
+UNION ALL SELECT 'students', COUNT(*) FROM students
+UNION ALL SELECT 'app_users', COUNT(*) FROM app_users
+UNION ALL SELECT 'applications', COUNT(*) FROM applications
+UNION ALL SELECT 'sources', COUNT(*) FROM sources
+UNION ALL SELECT 'student_experiences', COUNT(*) FROM student_experiences
+UNION ALL SELECT 'import_batches', COUNT(*) FROM import_batches;
+
+
+4. WHEN A NEW USER REGISTERS OR ADMIN APPROVES ALUMNI
+--------------------------------------------------------------------------------
+SELECT
+    u.user_id,
+    u.email,
+    u.role,
+    u.student_type,
+    u.account_status,
+    s.student_id,
+    s.name,
+    s.branch,
+    s.graduation_year,
+    LEFT(u.password_hash, 30) AS password_hash_preview
+FROM app_users u
+LEFT JOIN students s ON u.student_id = s.student_id
+ORDER BY u.user_id DESC;
+
+-- Filter only Alumni accounts (to show ACTIVE vs INACTIVE / pending approval):
+SELECT u.user_id, u.email, s.name, s.branch, s.graduation_year, u.account_status
+FROM app_users u
+JOIN students s ON u.student_id = s.student_id
+WHERE u.student_type = 'ALUMNI';
+
+
+5. WHEN AN ADMIN UPLOADS AN EXCEL FILE (IMPORT AUDIT & DATA VERIFICATION)
+--------------------------------------------------------------------------------
+-- Check Excel import batch history (processed, inserted, skipped, rejected):
+SELECT
+    ib.batch_id,
+    ib.file_name,
+    u.email AS uploaded_by,
+    ib.upload_time,
+    ib.rows_processed,
+    ib.rows_inserted,
+    ib.rows_skipped,
+    ib.rows_rejected
+FROM import_batches ib
+JOIN app_users u ON ib.uploaded_by = u.user_id
+ORDER BY ib.batch_id DESC;
+
+-- View imported companies & drive summary:
+SELECT
+    c.company_id,
+    c.name,
+    c.industry,
+    COUNT(pd.drive_id) AS total_drives,
+    MAX(pd.package) AS highest_package_lpa
+FROM companies c
+LEFT JOIN placement_drives pd ON c.company_id = pd.company_id
+GROUP BY c.company_id
+ORDER BY highest_package_lpa DESC;
+
+-- View placement drives with company details:
+SELECT
+    pd.drive_id,
+    c.name AS company,
+    pd.year,
+    pd.role,
+    pd.package,
+    pd.campus,
+    pd.drive_status
+FROM placement_drives pd
+JOIN companies c ON pd.company_id = c.company_id
+ORDER BY pd.year DESC, pd.package DESC;
+
+-- View online assessments and their tested topics (GROUP_CONCAT):
+SELECT
+    a.assessment_id,
+    c.name AS company,
+    pd.year,
+    a.assessment_type,
+    a.platform,
+    a.duration_minutes,
+    a.question_count,
+    a.difficulty_level,
+    GROUP_CONCAT(at.topic_name ORDER BY at.topic_name SEPARATOR ', ') AS topics
+FROM assessments a
+JOIN placement_drives pd ON a.drive_id = pd.drive_id
+JOIN companies c ON pd.company_id = c.company_id
+LEFT JOIN assessment_topics at ON a.assessment_id = at.assessment_id
+GROUP BY a.assessment_id
+ORDER BY pd.year DESC, c.name ASC;
+
+-- View student applications & placement outcomes:
+SELECT
+    ap.application_id,
+    s.name AS student_name,
+    s.branch,
+    c.name AS company,
+    pd.role,
+    pd.year,
+    ap.application_date,
+    ap.outcome
+FROM applications ap
+JOIN students s ON ap.student_id = s.student_id
+JOIN placement_drives pd ON ap.drive_id = pd.drive_id
+JOIN companies c ON pd.company_id = c.company_id
+ORDER BY ap.application_id DESC;
+
+
+6. WHEN AN ALUMNUS SUBMITS A VOICE/TEXT EXPERIENCE & ADMIN APPROVES IT
+--------------------------------------------------------------------------------
+SELECT
+    se.experience_id,
+    c.name AS company,
+    pd.role,
+    pd.year,
+    s.name AS alumnus_name,
+    se.round_name,
+    se.submission_status,
+    src.source_type,
+    src.verification_status,
+    se.experience_date,
+    se.experience_text
+FROM student_experiences se
+JOIN placement_drives pd ON se.drive_id = pd.drive_id
+JOIN companies c ON pd.company_id = c.company_id
+LEFT JOIN students s ON se.student_id = s.student_id
+LEFT JOIN sources src ON se.source_id = src.source_id
+ORDER BY se.experience_id DESC;
+
+-- Show only APPROVED experiences (what Current Students see):
+SELECT se.experience_id, c.name AS company, s.name AS alumnus, se.round_name, se.experience_text
+FROM student_experiences se
+JOIN placement_drives pd ON se.drive_id = pd.drive_id
+JOIN companies c ON pd.company_id = c.company_id
+LEFT JOIN students s ON se.student_id = s.student_id
+WHERE se.submission_status = 'APPROVED';
+
+
+7. USEFUL ANALYTICS QUERIES (MATCHING DASHBOARD & ANALYTICS CHARTS)
+--------------------------------------------------------------------------------
+-- Year-wise drives and average/highest package:
+SELECT
+    year,
+    COUNT(*) AS drive_count,
+    ROUND(AVG(package), 2) AS avg_package_lpa,
+    MAX(package) AS highest_package_lpa
+FROM placement_drives
+GROUP BY year
+ORDER BY year ASC;
+
+-- Top 10 most frequently tested OA topics:
+SELECT topic_name, COUNT(*) AS frequency
+FROM assessment_topics
+GROUP BY topic_name
+ORDER BY frequency DESC
+LIMIT 10;
+
+-- Branch-wise applications and selection rate:
+SELECT
+    s.branch,
+    COUNT(*) AS total_applications,
+    SUM(CASE WHEN ap.outcome = 'SELECTED' THEN 1 ELSE 0 END) AS selected_count,
+    ROUND(100.0 * SUM(CASE WHEN ap.outcome = 'SELECTED' THEN 1 ELSE 0 END) / COUNT(*), 1) AS selection_pct
+FROM applications ap
+JOIN students s ON ap.student_id = s.student_id
+GROUP BY s.branch
+ORDER BY selected_count DESC;
+
+
+8. RESET RECRUITMENT DATA BACK TO CLEAN EMPTY STATE (BEFORE DEMO IF NEEDED)
+--------------------------------------------------------------------------------
+-- Keeps app_users and their linked student profiles; clears uploaded data only:
+SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE student_experiences;
+TRUNCATE TABLE sources;
+TRUNCATE TABLE applications;
+TRUNCATE TABLE assessment_topics;
+TRUNCATE TABLE assessments;
+TRUNCATE TABLE placement_drives;
+TRUNCATE TABLE companies;
+TRUNCATE TABLE import_batches;
+DELETE FROM students WHERE student_id NOT IN (
+    SELECT student_id FROM app_users WHERE student_id IS NOT NULL
+);
+UPDATE app_users SET account_status = 'INACTIVE' WHERE email = 'ananya.cs21@rvce.edu.in';
+SET FOREIGN_KEY_CHECKS = 1;
+
+
+9. BACKUP & RESTORE COMMANDS (RUN IN POWERSHELL, NOT INSIDE MYSQL PROMPT)
+--------------------------------------------------------------------------------
+# Create a backup:
+mysqldump -u root -p"rishu@123" recruittrack > C:\Users\haars\Desktop\dbms\RecruitTrack\database\manual_backup.sql
+
+# Restore original pre-cleanup backup (if ever needed):
+# Get-Content C:\Users\haars\Desktop\dbms\RecruitTrack\database\backup_before_cleanup.sql | mysql -u root -p"rishu@123" recruittrack
+================================================================================

@@ -1,0 +1,8 @@
+backend/.env
+.env
+.venv/
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+*.sql.bak
