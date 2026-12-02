@@ -33,19 +33,21 @@ POST_AUDIO = BLOCK + """
 import json
 from fastapi.testclient import TestClient
 from backend.main import app
-r = TestClient(app).post("/api/transcribe", content=b"abc",
-    headers={"Content-Type": "audio/webm", "X-Debug-Role": "alumni", "X-Debug-User": "2"})
+from backend.services.auth import get_current_user
+# own process, so conftest's login override doesn't reach it: log in as alumnus 2 the same way here
+app.dependency_overrides[get_current_user] = lambda: {"user_id": 2, "role": "alumni"}
+r = TestClient(app).post("/api/transcribe", content=b"abc", headers={"Content-Type": "audio/webm"})
 print(json.dumps([r.status_code, r.json()["detail"], [m for m in ("faster_whisper", "av") if m in sys.modules]]))
 """
 
 
 def test_app_starts_without_whisper_when_backend_is_groq():
-    out = run(POST_AUDIO, STT_BACKEND="groq", GROQ_API_KEY="", DEBUG_AUTH="1")
+    out = run(POST_AUDIO, STT_BACKEND="groq", GROQ_API_KEY="")
     assert out == [503, "Transcription is not available right now.", []]  # 503: no key; the app itself runs
 
 
 def test_local_backend_without_whisper_is_503_not_a_crash():
-    out = run(POST_AUDIO, STT_BACKEND="local", DEBUG_AUTH="1")
+    out = run(POST_AUDIO, STT_BACKEND="local")
     assert out[:2] == [503, "Transcription is not available right now."]
 
 
@@ -89,16 +91,3 @@ print(json.dumps(None if ctx is None else [ctx.verify_mode == ssl.CERT_REQUIRED,
 def test_mysql_tls_verifies_the_server_and_is_off_by_default():
     assert run(TLS, MYSQL_TLS="1") == [True, True]
     assert run(TLS, MYSQL_TLS="") is None
-
-
-def test_debug_login_is_refused_on_render_even_with_debug_auth(monkeypatch):
-    from fastapi.testclient import TestClient
-    from backend.main import app
-
-    admin = {"X-Debug-Role": "admin", "X-Debug-User": "1"}
-    call = lambda: TestClient(app).patch("/api/experiences/999999999/status", headers=admin, json={"status": "wrong"}).status_code
-    monkeypatch.setenv("DEBUG_AUTH", "1")
-    monkeypatch.delenv("RENDER", raising=False)
-    assert call() == 422  # login accepted (then the body is refused)
-    monkeypatch.setenv("RENDER", "true")
-    assert call() == 401

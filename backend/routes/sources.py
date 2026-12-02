@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from backend.database.mysql import get_engine
-from backend.services.auth_stub import require_role
+from backend.services.auth import require_role
 
 router = APIRouter(prefix="/api/sources", tags=["sources"])
 

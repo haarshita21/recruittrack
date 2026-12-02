@@ -18,9 +18,8 @@ MB = body_limit.MB
 
 
 @pytest.fixture
-def client(monkeypatch):
-    monkeypatch.setenv("DEBUG_AUTH", "1")
-    return TestClient(app, raise_server_exceptions=False)
+def client():
+    return TestClient(app, raise_server_exceptions=False)  # login: conftest's header override
 
 
 def chunks(total, size=64 * 1024, sent=None):

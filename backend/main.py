@@ -4,19 +4,12 @@
 
 Person 2's routers use the `backend.` prefix (project root on the path). Person 1's routers import with the
 backend folder on the path (`from routers.x`, `from auth import`, `from database.connection import`), as her
-Flask app did. Both styles work because of the sys.path line below.
+Flask app did. Both styles work because of the sys.path line in backend/__init__.py.
 """
 import logging
-import sys
 from contextlib import asynccontextmanager
-from pathlib import Path
 
-# Backend folder at the END of the path: Person 1's imports work, and generic names in backend/
-# (config, database, tests, ...) can't shadow installed packages.
-BACKEND_DIR = str(Path(__file__).resolve().parent)
-if BACKEND_DIR not in sys.path:
-    sys.path.append(BACKEND_DIR)
-
+# backend/__init__.py has already put the backend folder at the END of sys.path (Person 1's import style).
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse

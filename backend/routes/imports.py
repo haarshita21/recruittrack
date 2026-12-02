@@ -19,7 +19,7 @@ from sqlalchemy.exc import DBAPIError
 
 from backend.database.mysql import get_engine
 from backend.services import import_rules as rules
-from backend.services.auth_stub import require_role
+from backend.services.auth import require_role
 from backend.services.import_file import MAX_FILE, SHEETS, BadFile, read_file, template_bytes
 
 router = APIRouter(prefix="/api/imports", tags=["imports"])

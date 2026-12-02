@@ -13,7 +13,7 @@ Nothing is stored here. The flow is:
 from fastapi import APIRouter, Body, Depends, Header, HTTPException
 
 from backend.services import stt
-from backend.services.auth_stub import require_role
+from backend.services.auth import require_role
 
 router = APIRouter(prefix="/api/transcribe", tags=["voice"])
 

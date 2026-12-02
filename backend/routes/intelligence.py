@@ -25,7 +25,7 @@ from backend.database.mysql import get_engine
 from backend.nlp.tagger import MAX_LENGTH, redact_round_name
 from backend.routes.experiences import ExperienceIn, Topic, save_experience
 from backend.services import web_search
-from backend.services.auth_stub import require_role
+from backend.services.auth import require_role
 from backend.services.web_search import MAX_QUESTION, MAX_QUESTIONS, MAX_SUMMARY, MAX_URL
 
 log = logging.getLogger("recruittrack.intelligence")

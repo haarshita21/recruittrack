@@ -120,12 +120,13 @@ Done by the human with the commands from the chat. Result: branch `person2-integ
 2. Port the alumni-approval endpoints her frontend calls (`GET /api/admin/alumni`, `PATCH /api/admin/alumni/{user_id}`)
    from her Flask `app.py` to FastAPI.
 3. Create `backend/services/auth.py` with exactly `get_current_user()` (reads `Authorization: Bearer`, uses her token
-   check, reads role and `account_status` from the database, inactive = 401) and `require_role(*roles)` as specified
+   check, reads role and `account_status` from the database, inactive = **403** "Your account is awaiting admin approval."
+   (changed from 401 on 2 Dec 2026: her login lets a waiting alumnus in, and a 401 would bounce them to the login page)) and `require_role(*roles)` as specified
    in `docs/MERGE_GUIDE.md` 1.2. Returns `{"user_id", "role"}` with role `admin | student | alumni`.
 4. Switch my 6 routes from `backend.services.auth_stub` to `backend.services.auth` (guide step 4).
 5. `SECRET_KEY` from `.env`, no hard-coded default outside tests.
 6. Tests: the conftest override from guide step 5; delete the two stub tests; adjust the two Whisper-process tests;
-   new tests for `services/auth.py` (no token, wrong, expired, changed token → 401; inactive → 401; each role against
+   new tests for `services/auth.py` (no token, wrong, expired, changed token → 401; inactive → 403; each role against
    each admin endpoint → 403) and for register (cannot become admin, alumni starts inactive).
 7. Her `seed_users.py`: works with the new columns and sets real hashes for users 1–3 in `recruittrack_merged`
    (passwords from `.env`, never printed).

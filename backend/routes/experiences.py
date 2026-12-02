@@ -24,7 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from backend.database.mongo import get_experiences_collection
 from backend.database.mysql import get_engine
 from backend.nlp.tagger import MAX_LENGTH, is_title, possible_names, redact_personal_information, redact_round_name, tag_experience
-from backend.services.auth_stub import require_role
+from backend.services.auth import require_role
 
 log = logging.getLogger("recruittrack.experiences")
 

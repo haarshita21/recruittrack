@@ -67,11 +67,6 @@ def test_roles(client, submit, approve):
     assert approve(eid, headers=ALUMNI).status_code == 403  # only admin moderates
 
 
-def test_debug_auth_off_blocks_everyone(submit, monkeypatch):
-    monkeypatch.setenv("DEBUG_AUTH", "0")
-    assert submit(headers=ADMIN).status_code == 401
-
-
 # --- moderation + public list -------------------------------------------------
 
 def test_only_approved_are_listed_with_anonymous_label(client, submit, approve):

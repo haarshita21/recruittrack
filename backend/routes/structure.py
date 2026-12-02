@@ -11,7 +11,7 @@ from sqlalchemy import text
 from backend.database.mysql import get_engine
 from backend.nlp.tagger import MAX_LENGTH
 from backend.services import structure
-from backend.services.auth_stub import require_role
+from backend.services.auth import require_role
 
 log = logging.getLogger("recruittrack.structure")
 

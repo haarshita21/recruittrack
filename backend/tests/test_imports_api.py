@@ -566,7 +566,6 @@ def test_rollback_on_an_unexpected_bug(client, tag, monkeypatch):
         confirm(client, data, token, tag)
     assert counts() == before
     monkeypatch.undo()
-    monkeypatch.setenv("DEBUG_AUTH", "1")
     assert confirm(client, data, token, tag).status_code == 201  # the lock was released
 
 

@@ -2,6 +2,8 @@
 import logging
 from typing import Optional
 
+import mysql.connector
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
@@ -9,6 +11,7 @@ from pydantic import BaseModel
 from auth import (
     create_auth_token,
     decode_auth_token,
+    fetch_user_by_email,
     fetch_user_by_id,
     format_user_payload,
     hash_password,
@@ -53,37 +56,20 @@ def login(data: LoginRequest):
             detail="Email and password are required."
         )
 
-    conn = None
-    cur = None
-
     try:
-        conn = get_connection()
-        cur = conn.cursor(dictionary=True)
+        user = fetch_user_by_email(email)
 
-        cur.execute("""
-            SELECT
-                u.*,
-                s.name,
-                s.branch,
-                s.graduation_year,
-                s.public_profile_url
-            FROM app_users u
-            LEFT JOIN students s
-                ON u.student_id = s.student_id
-            WHERE LOWER(u.email) = %s
-            LIMIT 1
-        """, (email,))
-
-        user = cur.fetchone()
-
-        if not user or not verify_password(
-            user["password_hash"], password
-        ):
+        # Same message AND about the same time for "no such email" and "wrong password": the password is always
+        # checked, against the dummy hash when there is no such user (auth.DUMMY_PASSWORD_HASH).
+        password_ok = verify_password(user["password_hash"] if user else None, password)
+        if not user or not password_ok:
             raise HTTPException(
                 status_code=401,
                 detail="Invalid email or password."
             )
 
+        # Person 1's rule, unchanged: an alumnus waiting for approval may log in (and sees "awaiting approval");
+        # any other inactive account may not. user is in her shape (auth.LEGACY_ROLE).
         if user["account_status"] != "ACTIVE" and not (
             user["role"] == "STUDENT"
             and user["student_type"] == "ALUMNI"
@@ -108,48 +94,85 @@ def login(data: LoginRequest):
             status_code=500,
             detail="Login failed due to a server error."
         )
-    finally:
-        if cur is not None:
-            cur.close()
-        if conn is not None and conn.is_connected():
-            conn.close()
 
 
 # REGISTER
+# Long branch names her form may send -> the short codes of the report schema (students.branch is VARCHAR(10)).
+BRANCH_CODES = {
+    "computer science and engineering": "CSE",
+    "information science and engineering": "ISE",
+    "electronics and communication engineering": "ECE",
+    "electrical and electronics engineering": "EEE",
+}
+
+# What a registration may become. There is deliberately no way to ask for "admin": the role comes only from
+# student_type, and an unknown student_type is refused (extra fields such as "role" are ignored by Pydantic).
+# An alumnus starts inactive until an admin approves (PATCH /api/admin/alumni/{user_id}).
+REGISTER_AS = {
+    "CURRENT": ("student", "active"),
+    "ALUMNI": ("alumni", "inactive"),
+}
+
+
+def split_name(name: str):
+    """First word = first name, last word = last name, the rest = middle name (merged schema)."""
+    parts = name.split()
+    first = parts[0]
+    last = parts[-1] if len(parts) > 1 else None
+    middle = " ".join(parts[1:-1]) or None
+    if any(p is not None and len(p) > 50 for p in (first, middle, last)):
+        raise HTTPException(status_code=400, detail="Each part of the name can have at most 50 characters.")
+    return first, middle, last
+
+
+def branch_code(branch: str) -> str:
+    text = " ".join(branch.split())
+    code = BRANCH_CODES.get(text.lower(), text.upper())
+    if not code or len(code) > 10:
+        raise HTTPException(status_code=400, detail="Branch: use the short code, for example ISE or CSE.")
+    return code
+
+
 @router.post("/register", status_code=201)
 def register(data: RegisterRequest):
     name = data.name.strip()
     email = data.email.strip().lower()
     password = data.password
-    branch = data.branch.strip()
     student_type = data.student_type.strip().upper()
     profile_url = (
         data.public_profile_url.strip()
         if data.public_profile_url else None
-    )
+    ) or None
 
-    if not name or not email or len(password) < 6:
+    if not name or "@" not in email or len(password) < 6:
         raise HTTPException(
             status_code=400,
             detail="Name, valid email, and password (min 6 chars) are required."
         )
+    if len(email) > 120:  # app_users.email is VARCHAR(120): refuse instead of cutting it off
+        raise HTTPException(status_code=400, detail="The email address is too long.")
 
-    if student_type not in ("CURRENT", "ALUMNI"):
+    if student_type not in REGISTER_AS:
         raise HTTPException(
             status_code=400,
             detail="student_type must be CURRENT or ALUMNI."
         )
+    role, account_status = REGISTER_AS[student_type]
 
     grad_year = (
         data.graduation_year
         if data.graduation_year is not None
         else (2025 if student_type == "ALUMNI" else 2026)
     )
+    if not 2000 <= grad_year <= 2100:
+        raise HTTPException(status_code=400, detail="Graduation year must be between 2000 and 2100.")
 
-    account_status = (
-        "INACTIVE" if student_type == "ALUMNI"
-        else "ACTIVE"
-    )
+    # Admins see this link: only web addresses, never javascript: or similar
+    if profile_url and (not profile_url.lower().startswith(("http://", "https://")) or len(profile_url) > 255):
+        raise HTTPException(status_code=400, detail="Profile link must be a web address (http:// or https://).")
+
+    first_name, middle_name, last_name = split_name(name)
+    branch = branch_code(data.branch)
 
     conn = None
     cur = None
@@ -159,7 +182,7 @@ def register(data: RegisterRequest):
         cur = conn.cursor(dictionary=True)
 
         cur.execute(
-            "SELECT user_id FROM app_users WHERE LOWER(email) = %s",
+            "SELECT user_id FROM app_users WHERE email = %s",
             (email,)
         )
 
@@ -169,29 +192,31 @@ def register(data: RegisterRequest):
                 detail="An account with this email already exists."
             )
 
+        # One transaction: the student row and the login row are stored together or not at all
         cur.execute("""
             INSERT INTO students
-                (name, branch, graduation_year, public_profile_url)
-            VALUES (%s, %s, %s, %s)
+                (first_name, middle_name, last_name, branch, graduation_year, public_profile_url)
+            VALUES (%s, %s, %s, %s, %s, %s)
         """, (
-            name[:150],
-            branch[:100],
+            first_name,
+            middle_name,
+            last_name,
+            branch,
             grad_year,
-            profile_url[:255] if profile_url else None
+            profile_url
         ))
 
         student_id = cur.lastrowid
 
         cur.execute("""
             INSERT INTO app_users
-                (student_id, email, password_hash,
-                 role, student_type, account_status)
-            VALUES (%s, %s, %s, 'STUDENT', %s, %s)
+                (student_id, email, password_hash, role, account_status)
+            VALUES (%s, %s, %s, %s, %s)
         """, (
             student_id,
-            email[:255],
+            email,
             hash_password(password),
-            student_type,
+            role,
             account_status
         ))
 
@@ -217,6 +242,14 @@ def register(data: RegisterRequest):
         if conn is not None:
             conn.rollback()
         raise
+    except mysql.connector.IntegrityError as exc:
+        # Two registrations with the same email at the same moment: the UNIQUE index catches the second one
+        if conn is not None:
+            conn.rollback()
+        if exc.errno == 1062:
+            raise HTTPException(status_code=409, detail="An account with this email already exists.")
+        logger.exception("Registration failed")
+        raise HTTPException(status_code=500, detail="Unable to register account.")
     except Exception:
         if conn is not None:
             conn.rollback()

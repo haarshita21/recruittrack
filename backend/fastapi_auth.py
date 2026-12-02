@@ -1,48 +1,12 @@
+"""Person 1's admin check for her FastAPI routers (routers/admin.py).
 
-from pathlib import Path
+Merged app: it is now the same check as everywhere else, backend/services/auth.py (Bearer token, role and
+account_status read from the database). Before, this file had its own copy that compared the old uppercase values
+("ADMIN", "ACTIVE"), which no longer exist in app_users. One shared check means one place to get right, and the
+tests' login override (backend/tests/conftest.py) covers her endpoints too.
 
-from dotenv import load_dotenv
-from fastapi import Depends, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+Not logged in: 401. Inactive (alumnus awaiting approval) or not an admin: 403. Returns {"user_id", "role"}.
+"""
+from backend.services.auth import require_role
 
-# Merged app: one .env in the project root (one folder up from this file).
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-
-# Reuse existing token verification and MySQL user lookup.
-from auth import decode_auth_token, fetch_user_by_id
-
-bearer_scheme = HTTPBearer(auto_error=False)
-
-
-def require_admin(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)
-):
-    if credentials is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Authentication required. Please log in."
-        )
-
-    user_id = decode_auth_token(credentials.credentials)
-
-    if not user_id:
-        raise HTTPException(
-            status_code=401,
-            detail="Session expired or invalid token."
-        )
-
-    user = fetch_user_by_id(user_id)
-
-    if not user:
-        raise HTTPException(
-            status_code=401,
-            detail="User account no longer exists."
-        )
-
-    if user["role"] != "ADMIN" or user["account_status"] != "ACTIVE":
-        raise HTTPException(
-            status_code=403,
-            detail="Administrator privileges required."
-        )
-
-    return user
+require_admin = require_role("admin")
