@@ -1,6 +1,8 @@
-// Run with: npm test   (Vitest; fetch is replaced by a fake, no server needed)
+// @vitest-environment jsdom
+// Run with: npm test   (Vitest; fetch is replaced by a fake, no server needed). jsdom: the login token is in localStorage.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, authHeaders, formatDetail } from "./client.js";
+import { getStoredToken, setStoredToken } from "../../api.js";
+import { ApiError, LOGGED_OUT_EVENT, api, authHeaders, formatDetail } from "./client.js";
 
 function fakeFetch(status, body) {
   const fn = vi.fn(async () => ({ ok: status >= 200 && status < 300, status, json: async () => body }));
@@ -8,7 +10,10 @@ function fakeFetch(status, body) {
   return fn;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  setStoredToken("");
+});
 
 describe("formatDetail", () => {
   it("passes a plain message through", () => {
@@ -20,12 +25,44 @@ describe("formatDetail", () => {
   });
 });
 
-describe("authHeaders", () => {
+describe("authHeaders (Person 1's login token)", () => {
   it("sends nothing when not logged in", () => {
-    expect(authHeaders({ role: null, userId: null })).toEqual({});
+    expect(authHeaders()).toEqual({});
   });
-  it("sends the debug headers for the chosen dev user", () => {
-    expect(authHeaders({ role: "alumni", userId: 2 })).toEqual({ "X-Debug-Role": "alumni", "X-Debug-User": "2" });
+  it("sends the stored token as a Bearer token", () => {
+    setStoredToken("abc.def");
+    expect(authHeaders()).toEqual({ Authorization: "Bearer abc.def" });
+  });
+  it("never sends the old development headers", () => {
+    setStoredToken("abc.def");
+    expect(Object.keys(authHeaders())).not.toContain("X-Debug-Role");
+  });
+});
+
+describe("401 from the backend", () => {
+  it("forgets a refused token and tells the app to show the login page", async () => {
+    setStoredToken("expired");
+    fakeFetch(401, { detail: "Please log in again." });
+    const loggedOut = vi.fn();
+    window.addEventListener(LOGGED_OUT_EVENT, loggedOut);
+    await expect(api.pendingExperiences()).rejects.toMatchObject({ status: 401, message: "Please log in again." });
+    window.removeEventListener(LOGGED_OUT_EVENT, loggedOut);
+    expect(getStoredToken()).toBe("");
+    expect(loggedOut).toHaveBeenCalledTimes(1);
+  });
+  it("does nothing extra when nobody was logged in", async () => {
+    fakeFetch(401, { detail: "Please log in." });
+    const loggedOut = vi.fn();
+    window.addEventListener(LOGGED_OUT_EVENT, loggedOut);
+    await expect(api.pendingExperiences()).rejects.toMatchObject({ status: 401 });
+    window.removeEventListener(LOGGED_OUT_EVENT, loggedOut);
+    expect(loggedOut).not.toHaveBeenCalled();
+  });
+  it("keeps the token on 403 (logged in, just not allowed)", async () => {
+    setStoredToken("valid");
+    fakeFetch(403, { detail: "Your role cannot do this." });
+    await expect(api.pendingExperiences()).rejects.toMatchObject({ status: 403 });
+    expect(getStoredToken()).toBe("valid");
   });
 });
 

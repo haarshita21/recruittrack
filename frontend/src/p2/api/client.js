@@ -1,10 +1,15 @@
 // The ONE place that talks to the backend. Pages call api.something(); they never use fetch directly.
 // That keeps the base URL, login headers and error handling in one file.
 
-import { getDevLogin } from "../auth/devLogin.js";
+import { getStoredToken, setStoredToken } from "../../api.js"; // Person 1's login: the token from POST /api/auth/login
 
-// "" in development (the Vite proxy forwards /api to FastAPI); the Render URL when deployed.
-const BASE_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+// "": same origin. In development the Vite proxy forwards /api to FastAPI on port 8000 (vite.config.js).
+// Same setting as Person 1's api.js (VITE_API_BASE_URL), so both halves of the site always use one backend.
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+
+// Sent when the backend says the login is no longer valid (401: expired, changed or deleted account).
+// App.jsx listens for it and shows Person 1's login page. (403 is different: logged in, but not allowed.)
+export const LOGGED_OUT_EVENT = "recruittrack:logged-out";
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -25,9 +30,9 @@ export function formatDetail(detail) {
   return String(detail);
 }
 
-export function authHeaders(login = getDevLogin()) {
-  if (!login.role) return {};
-  return { "X-Debug-Role": login.role, "X-Debug-User": String(login.userId) };
+// Merged app: Person 1's token, as a Bearer token (backend/services/auth.py). Not logged in: no header.
+export function authHeaders(token = getStoredToken()) {
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export async function request(path, { method = "GET", json, body, contentType, file = false } = {}) {
@@ -49,6 +54,11 @@ export async function request(path, { method = "GET", json, body, contentType, f
 
   if (file && response.ok) return response.blob();
   const data = await response.json().catch(() => null);
+  if (response.status === 401 && headers.Authorization) {
+    // We sent a token and it was refused: forget it and go to the login page
+    setStoredToken("");
+    window.dispatchEvent(new Event(LOGGED_OUT_EVENT));
+  }
   if (!response.ok) {
     throw new ApiError(response.status, formatDetail(data?.detail) || `Request failed (${response.status}).`);
   }

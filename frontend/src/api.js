@@ -1,4 +1,6 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+// Merged app: "" = same origin. In development Vite forwards /api to FastAPI on port 8000 (vite.config.js), so both
+// halves of the website use one backend through one address and need no CORS.
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 const TOKEN_KEY = "recruittrack_auth_token";
 
 export function getStoredToken() {
@@ -48,7 +50,6 @@ if (!response.ok) {
   err.status = response.status;
   throw err;
 }
-
 
   return data;
 }
@@ -108,61 +109,15 @@ export function getDriveOptions() {
   return requestJson("/api/drives-options");
 }
 
-export function getAssessments(filters = {}) {
-  return requestJson(`/api/assessments${toQueryString(filters)}`);
-}
-
-export function getExperiences(filters = {}) {
-  return requestJson(`/api/experiences${toQueryString(filters)}`);
-}
-
-export function submitExperience(payload) {
-  return requestJson("/api/experiences", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-}
-
 export function getAnalytics(filters = {}) {
   return requestJson(`/api/analytics${toQueryString(filters)}`);
 }
 
 // Admin
-export function uploadExcelWorkbook(file) {
-  const formData = new FormData();
-  formData.append("file", file);
-  return requestJson("/api/admin/upload-excel", {
-    method: "POST",
-    body: formData,
-  });
-}
-
-export function getImportBatches() {
-  return requestJson("/api/admin/import-batches");
-}
-
-export function getSampleExcelFiles() {
-  return requestJson("/api/admin/sample-files");
-}
-
-export async function downloadSampleExcelFile(filename) {
-  const token = getStoredToken();
-  const response = await fetch(`${API_BASE_URL}/api/admin/sample-files/${encodeURIComponent(filename)}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  if (!response.ok) {
-    throw new Error("Unable to download sample file.");
-  }
-  const blob = await response.blob();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.URL.revokeObjectURL(url);
-}
+// Removed in the merged app (their endpoints are Person 2's now; only her unused old Experiences/Assessments pages
+// imported some of them): getAssessments, getExperiences, submitExperience -> p2 OA & Assessments / Student
+// Experiences / Submit Experience pages; uploadExcelWorkbook, getImportBatches, getSampleExcelFiles,
+// downloadSampleExcelFile -> p2 Data Import; getAdminExperiences, moderateExperience -> p2 Verification Queue.
 
 export function getAdminAlumni() {
   return requestJson("/api/admin/alumni");
@@ -172,17 +127,6 @@ export function updateAlumniStatus(userId, accountStatus) {
   return requestJson(`/api/admin/alumni/${userId}`, {
     method: "PATCH",
     body: JSON.stringify({ account_status: accountStatus }),
-  });
-}
-
-export function getAdminExperiences(status = "") {
-  return requestJson(`/api/admin/experiences${toQueryString({ status })}`);
-}
-
-export function moderateExperience(experienceId, submissionStatus) {
-  return requestJson(`/api/admin/experiences/${experienceId}`, {
-    method: "PATCH",
-    body: JSON.stringify({ submission_status: submissionStatus }),
   });
 }
 

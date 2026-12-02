@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import {
+  ClipboardList,
+  FileSpreadsheet,
+  Globe,
+  ListChecks,
+  MessageSquareText,
+  PenLine,
+  UserCog,
   LayoutDashboard,
   Building2,
   BriefcaseBusiness,
   BarChart3,
-  ShieldCheck,
   Menu,
   X,
   GraduationCap,
@@ -21,17 +28,39 @@ import Companies from "./pages/Companies";
 import PlacementHistory from "./pages/PlacementHistory";
 import Analytics from "./pages/Analytics";
 import AdminPanel from "./pages/AdminPanel";
+// Person 2's pages (INTEGRATION_PLAN.md step E). They receive login = { role: "admin" | "student" | "alumni", userId }.
+import StudentExperiences from "./p2/pages/StudentExperiences";
+import P2Assessments from "./p2/pages/Assessments";
+import SubmitExperience from "./p2/pages/SubmitExperience";
+import VerificationQueue from "./p2/pages/VerificationQueue";
+import DataImport from "./p2/pages/DataImport";
+import RecruitmentIntelligence from "./p2/pages/RecruitmentIntelligence";
+import { LOGGED_OUT_EVENT } from "./p2/api/client";
 import "./index.css";
+import "./p2/styles.css"; // every rule scoped under .p2, so it can't change her pages
+
+// Person 2's pages are wrapped in <div className="p2"> below. Which page is which:
+const P2_PAGES = [
+  "Student Experiences",
+  "OA & Assessments",
+  "Submit Experience",
+  "Verification Queue",
+  "Data Import",
+  "Recruitment Intelligence",
+];
 
 function App() {
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [activePage, setActivePage] = useState("Dashboard");
-  const [adminInitialTab, setAdminInitialTab] = useState("excel");
+  const [adminInitialTab, setAdminInitialTab] = useState("alumni");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [dataVersion, setDataVersion] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
+  // Pages are switched with state (Person 1's design). The router only holds Person 2's filters in the URL
+  // (?company_id=...); they are cleared when another page is opened, so one page's filter never leaks into the next.
+  const navigate = useNavigate();
 
   const refreshUser = useCallback(async () => {
     const token = getStoredToken();
@@ -61,12 +90,19 @@ function App() {
     setActivePage("Dashboard");
   };
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     setStoredToken("");
     setUser(null);
     setActivePage("Dashboard");
     setNotifOpen(false);
-  };
+    navigate({ search: "" }, { replace: true });
+  }, [navigate]);
+
+  // Person 2's API client says the backend refused our token (401: expired or invalid): back to the login page
+  useEffect(() => {
+    window.addEventListener(LOGGED_OUT_EVENT, handleLogout);
+    return () => window.removeEventListener(LOGGED_OUT_EVENT, handleLogout);
+  }, [handleLogout]);
 
   const triggerDataRefresh = () => {
     setDataVersion((v) => v + 1);
@@ -81,10 +117,11 @@ function App() {
   };
 
   const handleSelectPage = (pageName, adminTab = null) => {
-    if (pageName === "Data Import") pageName = "Admin Panel";
-    if (adminTab) {
-      setAdminInitialTab(adminTab);
-    }
+    // Her old Admin Panel tabs for Excel import and testimony moderation are Person 2's pages now
+    if (pageName === "Admin Panel" && adminTab === "excel") pageName = "Data Import";
+    else if (pageName === "Admin Panel" && adminTab === "testimonies") pageName = "Verification Queue";
+    else if (adminTab) setAdminInitialTab(adminTab);
+    if (pageName !== activePage) navigate({ search: "" }, { replace: true });
     setActivePage(pageName);
     setMobileDrawerOpen(false);
     setNotifOpen(false);
@@ -110,13 +147,25 @@ function App() {
     { label: "Companies", hint: "Company explorer", icon: Building2 },
     { label: "Placement History", hint: "Drives & CTC", icon: BriefcaseBusiness },
     { label: "Analytics", hint: "Visual insights", icon: BarChart3 },
+    { label: "Student Experiences", hint: "Approved interview experiences", icon: MessageSquareText },
+    { label: "OA & Assessments", hint: "Rounds, topics, platforms", icon: ClipboardList },
   ];
 
-  // Person 1 owns the core data explorer. Administrative import remains
-  // available as an integration point; Person 2 modules are not in this UI.
+  // What a user may change, by role (the backend checks it again on every request):
+  // admin: moderation, import, external posts, alumni/records; alumni: share an experience; current student: read only.
   const contributeNav = user.is_admin
-    ? [{ label: "Data Import", hint: "Upload files", icon: ShieldCheck }]
+    ? [
+        { label: "Verification Queue", hint: "Approve or reject", icon: ListChecks },
+        { label: "Data Import", hint: "Excel import", icon: FileSpreadsheet },
+        { label: "Recruitment Intelligence", hint: "External posts", icon: Globe },
+        { label: "Admin Panel", hint: "Alumni & records", icon: UserCog },
+      ]
+    : user.is_alumni
+    ? [{ label: "Submit Experience", hint: "Share your interview", icon: PenLine }]
     : [];
+
+  // Person 2's pages take the merged role from her user (app_role, added in step C)
+  const login = { role: user.app_role, userId: user.user_id };
 
   const roleBadgeLabel = user.is_admin
     ? "Administrator"
@@ -181,13 +230,13 @@ function App() {
         {!sidebarCollapsed && <p className="nav-caption">SEE DATA</p>}
         <nav className="navigation" aria-label="Explore RecruitTrack">
           {exploreNav.map(({ label, icon: Icon }) => {
-            const isActive = activePage === label || (label === "Data Import" && activePage === "Admin Panel");
+            const isActive = activePage === label;
             return (
               <button
                 key={label}
                 aria-current={isActive ? "page" : undefined}
                 className={`nav-item ${isActive ? "active" : ""}`}
-                onClick={() => handleSelectPage(label, label === "Data Import" ? "excel" : null)}
+                onClick={() => handleSelectPage(label)}
                 title={sidebarCollapsed ? label : ""}
               >
                 <Icon size={19} />
@@ -197,20 +246,20 @@ function App() {
           })}
         </nav>
 
-        {!sidebarCollapsed && (
+        {!sidebarCollapsed && contributeNav.length > 0 && (
           <p className="nav-caption" style={{ marginTop: "18px" }}>
-            DATA MANAGEMENT
+            {user.is_admin ? "DATA MANAGEMENT" : "CONTRIBUTE"}
           </p>
         )}
         <nav className="navigation" aria-label="Data management">
           {contributeNav.map(({ label, icon: Icon }) => {
-            const isActive = activePage === label || (label === "Data Import" && activePage === "Admin Panel");
+            const isActive = activePage === label;
             return (
               <button
                 key={label}
                 aria-current={isActive ? "page" : undefined}
                 className={`nav-item ${isActive ? "active" : ""}`}
-                onClick={() => handleSelectPage(label, label === "Data Import" ? "excel" : null)}
+                onClick={() => handleSelectPage(label)}
                 title={sidebarCollapsed ? label : ""}
               >
                 <Icon size={19} />
@@ -256,7 +305,7 @@ function App() {
               <button
                 type="button"
                 className="topbar-cta-btn"
-                onClick={() => handleSelectPage("Admin Panel", "excel")}
+                onClick={() => handleSelectPage("Data Import")}
               >
                 <Upload size={15} />
                 <span>Upload Excel</span>
@@ -291,13 +340,14 @@ function App() {
                   <p className="muted">{user.email}</p>
                   <div className="notif-divider" />
                   <p className="notif-line">
-                    {user.is_admin && "Enter Data: Admin Panel → Excel Import or Manage Records."}
+                    {user.is_admin &&
+                      "Admin: Verification Queue, Data Import, Recruitment Intelligence, and Admin Panel (alumni approvals, records)."}
                     {user.is_alumni &&
                       user.is_approved_alumni &&
-                      "Approved alumnus: read institutional recruitment data. Testimony entry is maintained by Person 2."}
+                      "Approved alumnus: read all records and share your interview experience (Submit Experience)."}
                     {user.is_alumni &&
                       !user.is_approved_alumni &&
-                      "Alumni approval is handled by the separate contribution module."}
+                      "Your alumni account is awaiting admin approval. Until then you can read everything but not submit."}
                     {!user.is_admin &&
                       !user.is_alumni &&
                       "View-only: explore company records, placement history and analytics."}
@@ -318,7 +368,7 @@ function App() {
                       <button
                         type="button"
                         className="primary-btn-sm"
-                        onClick={() => handleSelectPage("Admin Panel", "excel")}
+                        onClick={() => handleSelectPage("Admin Panel")}
                       >
                         Admin Panel
                       </button>
@@ -351,7 +401,26 @@ function App() {
               initialTab={adminInitialTab}
               dataVersion={dataVersion}
               onDataUpdated={triggerDataRefresh}
+              onNavigate={handleSelectPage}
             />
+          )}
+          {P2_PAGES.includes(activePage) && (
+            // key: a new login or a Refresh click gives Person 2's page a fresh start
+            <div className="p2" key={`${user.user_id}-${dataVersion}`}>
+              {activePage === "Student Experiences" && <StudentExperiences />}
+              {activePage === "OA & Assessments" && <P2Assessments />}
+              {activePage === "Submit Experience" &&
+                (user.is_alumni && !user.is_approved_alumni ? (
+                  <p className="info">
+                    Your alumni account is awaiting admin approval. You can submit experiences once an admin approves it.
+                  </p>
+                ) : (
+                  <SubmitExperience login={login} />
+                ))}
+              {activePage === "Verification Queue" && <VerificationQueue login={login} />}
+              {activePage === "Data Import" && <DataImport login={login} />}
+              {activePage === "Recruitment Intelligence" && <RecruitmentIntelligence login={login} />}
+            </div>
           )}
         </div>
       </main>

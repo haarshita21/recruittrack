@@ -301,7 +301,7 @@ function Companies({ dataVersion }) {
                       {companyDetail.assessments.map((a) => (
                         <li key={a.assessment_id}>
                           <strong>
-                            {a.assessment_type} ({a.difficulty_level || "MIXED"})
+                            {a.assessment_type} ({a.difficulty_level || "Not specified"})
                           </strong>
                           <span>
                             {a.platform || "Platform N/A"} · {a.duration_minutes || "?"} mins ·{" "}
