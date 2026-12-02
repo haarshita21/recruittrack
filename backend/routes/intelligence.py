@@ -1,5 +1,5 @@
 """
-Recruitment Intelligence (admin only): for companies nobody at RVCE has written about yet, an admin adds one
+Recruitment Intelligence (admin only, except the company brief): for companies nobody at RVCE has written about yet, an admin adds one
 public post. Automatic: search, read and summarise with Groq (services/web_search.py); the admin compares and submits.
 Fallback: the admin pastes the post. Either way only a SUMMARY and the link are stored, never the post (copyright).
 Our server never opens the URL.
@@ -9,6 +9,9 @@ POST /api/intelligence/search      web search for one of these companies; stores
 POST /api/intelligence/read        read one search result and summarise it; stores nothing
 POST /api/intelligence/summarise   summarise a pasted post; stores nothing
 POST /api/intelligence             store one external post as a PENDING experience
+GET  /api/intelligence/brief/companies  (Step I, every role) all companies, which have a brief ready, searches left today
+POST /api/intelligence/brief            (Step I, every role) the company brief: cached 24 h, else a new search (5 per user per
+                                        day); shown only, never stored as an experience (services/company_brief.py)
 
 Same pipeline as a student's text: redaction, optional AI suggestions (reviewed by the admin before submitting), redaction
 again, two-database save, Verification Queue. Differences: the source (type external, with the URL, unverified),
@@ -24,7 +27,7 @@ from sqlalchemy import text
 from backend.database.mysql import get_engine
 from backend.nlp.tagger import MAX_LENGTH, redact_round_name
 from backend.routes.experiences import ExperienceIn, Topic, save_experience
-from backend.services import web_search
+from backend.services import company_brief, web_search
 from backend.services.auth import require_role
 from backend.services.web_search import MAX_QUESTION, MAX_QUESTIONS, MAX_SUMMARY, MAX_URL
 
@@ -123,6 +126,44 @@ def summarise_paste(body: SummariseIn, user=Depends(require_role("admin"))):
         return result
 
     return ask(body.company_id, work)
+
+
+# ---------------------------------------------------------------- company brief (Step I): every logged-in role, shown only
+
+READERS = ("admin", "student", "alumni")  # an alumnus still awaiting approval gets 403 from get_current_user
+
+
+@router.get("/brief/companies")
+def brief_companies(user=Depends(require_role(*READERS))):
+    """Every company, for the dropdown (a company is picked, never typed), and which ones have a brief ready."""
+    with get_engine().connect() as conn:
+        rows = conn.execute(text("SELECT company_id, name FROM companies ORDER BY name")).all()
+    now = company_brief.now_utc()
+    ready = company_brief.cached_ids([r.company_id for r in rows], now)
+    return {"items": [{"company_id": r.company_id, "company_name": r.name, "ready": r.company_id in ready} for r in rows],
+            "searches_left": company_brief.searches_left(user["user_id"], now), "daily_limit": company_brief.DAILY_LIMIT}
+
+
+@router.post("/brief")
+def company_brief_for(body: SearchIn, user=Depends(require_role(*READERS))):
+    """The cached brief, or a new search (counts towards the user's daily limit). Stores no experience."""
+    with get_engine().connect() as conn:
+        company = conn.execute(text("SELECT name FROM companies WHERE company_id = :c"), {"c": body.company_id}).scalar()
+    if company is None:
+        raise HTTPException(404, "Unknown company. Reload the page.")
+    try:
+        brief, left = company_brief.get_brief(body.company_id, company, user["user_id"])
+    except company_brief.LimitReached:
+        raise HTTPException(429, f"You have used your {company_brief.DAILY_LIMIT} new searches for today. Companies marked "
+                                 "\"ready\" still open without a search; new searches are possible again tomorrow.")
+    except web_search.SearchUnavailable as exc:
+        log.warning("Brief: web search unavailable: %s", exc)
+        raise HTTPException(503, f"{exc} This search was not counted.")
+    except web_search.SearchInvalid as exc:
+        log.warning("Brief: answer refused: %s", exc)
+        raise HTTPException(502, "The AI's answer could not be used. Please try again later.")
+    return {**brief, "searched_at": brief["searched_at"].isoformat(), "searches_left": left,
+            "daily_limit": company_brief.DAILY_LIMIT}
 
 
 @router.post("", status_code=201)

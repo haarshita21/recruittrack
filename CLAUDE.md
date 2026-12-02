@@ -27,6 +27,9 @@ auto-tagged by NLP.
 - **Step H (fixes from the click-through, INTEGRATION_PLAN.md) done, waiting for the human's commit:** 939 backend
   passed, 187 frontend passed, build ok. "Example Tech" is gone from the dev data; tests make their own throwaway
   drive (`conftest.py`). The backend on :8000 must be restarted to run current code (it had been running pre-E2 code).
+- **Step I (company brief: web search for students, INTEGRATION_PLAN.md) built, waiting for the human's check + commit:**
+  `services/company_brief.py`, `POST /api/intelligence/brief`, `GET /api/intelligence/brief/companies`, page "Company Brief"
+  (every role). Cache 24 h (Mongo `company_briefs`, TTL) and 5 new searches/user/day (Mongo `brief_usage`). Not yet called for real.
 - **Still pending:**
   - *Hand-over (human):* push `person2-integration`, open a pull request into `person1-fastapi` (or `main`, as agreed);
     Person 1 reviews. Nobody pushes to `main` directly.

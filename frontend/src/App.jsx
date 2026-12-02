@@ -4,6 +4,7 @@ import {
   ClipboardList,
   FileSpreadsheet,
   Globe,
+  ScanSearch,
   ListChecks,
   MessageSquareText,
   PenLine,
@@ -35,6 +36,7 @@ import SubmitExperience from "./p2/pages/SubmitExperience";
 import VerificationQueue from "./p2/pages/VerificationQueue";
 import DataImport from "./p2/pages/DataImport";
 import RecruitmentIntelligence from "./p2/pages/RecruitmentIntelligence";
+import CompanyBrief from "./p2/pages/CompanyBrief";
 import { LOGGED_OUT_EVENT } from "./p2/api/client";
 import DemoBanner from "./p2/components/DemoBanner";
 import "./index.css";
@@ -48,6 +50,7 @@ const P2_PAGES = [
   "Verification Queue",
   "Data Import",
   "Recruitment Intelligence",
+  "Company Brief",
 ];
 
 function App() {
@@ -185,6 +188,8 @@ function App() {
     { label: "Analytics", hint: "Visual insights", icon: BarChart3 },
     { label: "Student Experiences", hint: "Approved interview experiences", icon: MessageSquareText },
     { label: "OA & Assessments", hint: "Rounds, topics, platforms", icon: ClipboardList },
+    // Step I: every role; an AI summary of public websites, shown only (never saved as an experience)
+    { label: "Company Brief", hint: "AI web summary, unverified", icon: ScanSearch },
   ];
 
   // What a user may change, by role (the backend checks it again on every request):
@@ -457,6 +462,7 @@ function App() {
               {activePage === "Verification Queue" && <VerificationQueue login={login} />}
               {activePage === "Data Import" && <DataImport login={login} />}
               {activePage === "Recruitment Intelligence" && <RecruitmentIntelligence login={login} />}
+              {activePage === "Company Brief" && <CompanyBrief />}
             </div>
           )}
         </div>

@@ -63,3 +63,7 @@ def ensure_indexes():
     col.create_index([("experience_id", ASCENDING)], unique=True, name="uq_experience_id")
     # the public list filters by topic
     col.create_index([("topics", ASCENDING)], name="idx_topics")
+
+    # Step I: company-brief cache and daily search counter (TTL indexes). Imported here: that module imports this one.
+    from backend.services.company_brief import ensure_brief_indexes
+    ensure_brief_indexes(db)

@@ -223,3 +223,25 @@ Done by the human with the commands from the chat. Result: branch `person2-integ
 9. Submit Experience and Data Import result boxes use her small labels and pills.
 10. Click-through test rows deleted from `recruittrack_merged` (MySQL + MongoDB), after a backup.
 11. **Check:** `pytest`, `npm test`, `npm run build`; click-through again after restarting the backend.
+
+### Step I: web search for students (added 2 Dec 2026)
+
+1. New menu item **Company Brief** for every role (admin, student, alumni; an alumnus awaiting approval gets 403), own page
+   `frontend/src/p2/pages/CompanyBrief.jsx`. Not a section on Person 1's Companies page: her file stays unchanged.
+   The company is picked from a list (`GET /api/intelligence/brief/companies`); the request carries only `company_id`.
+2. `POST /api/intelligence/brief` (`backend/services/company_brief.py`): the existing search, then up to 3 of the results
+   read and summarised with the existing checks, then ONE combined summary (a last Groq request that sees only our own
+   redacted summaries; sentences with a topic/difficulty none of them has, or copied from a page, are dropped), the
+   questions of all pages without repeats, the topics (8 labels), and every result listed as a source. Labelled
+   "AI summary of public websites — unverified".
+3. Shown only, never an experience. MongoDB `company_briefs` = cache per company, 24 hours (TTL index), for everybody.
+   MongoDB `brief_usage` = 5 new searches per user per India day, counted in one atomic update (unique (user_id, day)).
+   A cached brief costs no search. Groq unreachable/no key/its limit -> not counted. 429 with a clear message at the limit.
+4. Admin flow unchanged (`/api/intelligence/search | read | summarise`, store as External post): still admin only.
+5. Privacy as before (search sends only the company name; pages redacted before Groq; output redacted again). New: a
+   source link is shown only if the address holds no account (`/u/`, `/in/`, `/@name`, ...) and no word our redaction
+   takes for a name; otherwise only the website's name is shown.
+6. Tests: `backend/tests/test_company_brief.py` (roles, label, cache, expiry, limit, not counted, links, merging, nothing
+   personal sent; Groq faked), `CompanyBrief.test.jsx`, `App.test.jsx` (menu for every role).
+7. **Check:** `pytest`, `npm test`, `npm run build`; by hand: one real search as a student (uses Groq), the same company
+   again (no search used), a 6th new search (message).

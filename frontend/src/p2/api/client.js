@@ -112,6 +112,9 @@ export const api = {
     request("/api/intelligence/read", { method: "POST", json: { company_id: companyId, url, token } }),
   summarisePost: (companyId, text) =>
     request("/api/intelligence/summarise", { method: "POST", json: { company_id: companyId, text } }),
+  // Step I: company brief, every logged-in role (shown only, never stored as an experience)
+  briefCompanies: () => request("/api/intelligence/brief/companies"),
+  companyBrief: (companyId) => request("/api/intelligence/brief", { method: "POST", json: { company_id: companyId } }),
   addExternal: (post) => request("/api/intelligence", { method: "POST", json: post }),
 
   // admin only. The file is the raw body, like a recording. confirm sends the same bytes again.

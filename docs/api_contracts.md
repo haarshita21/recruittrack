@@ -395,6 +395,22 @@ drive and round, or the source was marked as not trusted; 422; 503 (nothing stor
 Public items contain `source_type`, never `source_url`; the queue also has `source_url`. `topic-counts` has
 `external_experiences`, the part of `approved_experiences` that comes from public websites.
 
+### GET /api/intelligence/brief/companies (Step I: admin, student, alumni)
+
+Response **200**: `{"items": [{"company_id": 2, "company_name": "Infosys", "ready": true}], "searches_left": 4, "daily_limit": 5}`.
+`ready` = a brief younger than 24 hours exists (opens without a search). Errors: 401; 403 (other role, alumnus awaiting approval).
+
+### POST /api/intelligence/brief (Step I: admin, student, alumni)
+
+Body: `{"company_id": 2}` (from the list; no text query). Shown only, never stored as an experience.
+Response **200**: `{"company_id", "company_name", "label": "AI summary of public websites — unverified", "summary": "..." ("" if
+nothing usable), "questions": [...] (merged, no repeats, at most 15), "topics": [section 2 labels], "sources": [{"site",
+"title", "url" (null if the address holds a user name), "used" (summarised or only found)}], "pages_read", "searched_at" (ISO,
+UTC), "cached", "searches_left", "daily_limit"}`.
+Cache per company 24 hours, for everybody (MongoDB `company_briefs`, TTL index). 5 new searches per user per India day (MongoDB
+`brief_usage`); a cached brief costs none. Errors: 401; 403; 404 unknown company; 422; 429 daily limit reached; 502 answer
+refused (counted); 503 no key, offline or Groq's limit (not counted).
+
 ## 2. NLP Topic Labels
 
 - DSA

@@ -87,4 +87,4 @@ def test_procedure_returns_exactly_report_query_6(company):
 
 def test_sorted_by_company_name():
     names = [name for _, name in call_fallback()]
-    assert names == sorted(names)
+    assert names == sorted(names, key=str.casefold)  # MySQL compares names without case (utf8mb4_0900_ai_ci)

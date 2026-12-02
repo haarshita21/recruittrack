@@ -69,7 +69,8 @@ afterEach(() => {
 });
 
 describe("navigation by role", () => {
-  const everyone = ["Dashboard", "Companies", "Placement History", "Analytics", "Student Experiences", "OA & Assessments"];
+  const everyone = ["Dashboard", "Companies", "Placement History", "Analytics", "Student Experiences", "OA & Assessments",
+    "Company Brief"];
   it("admin: reading pages + Verification Queue, Data Import, Recruitment Intelligence, Admin Panel", async () => {
     await openAs("admin");
     expect(navLabels()).toEqual([...everyone, "Verification Queue", "Data Import", "Recruitment Intelligence", "Admin Panel"]);
@@ -100,6 +101,8 @@ describe("Person 2's pages inside her app", () => {
     ["admin", "Verification Queue", "/api/experiences/pending"],
     ["admin", "Recruitment Intelligence", "/api/intelligence/companies"],
     ["student", "Student Experiences", "/api/experiences?"],
+    ["student", "Company Brief", "/api/intelligence/brief/companies"],
+    ["alumni", "Company Brief", "/api/intelligence/brief/companies"],
     ["student", "OA & Assessments", "/api/assessments/patterns"],
   ])("%s opens %s, which calls %s with her token", async (role, label, endpoint) => {
     await openAs(role);

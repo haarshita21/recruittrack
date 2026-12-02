@@ -114,3 +114,6 @@
   background: var(--rt-gold-soft, #fbf4e2); color: var(--rt-gold-deep, #a97e1f); }
 
 @media (max-width: 900px) { .p2 .p2-grid-2 { grid-template-columns: 1fr; } }
+
+/* Company Brief (Step I): the list of websites under the summary */
+.p2 .brief-sources li { overflow-wrap: anywhere; } /* otherwise her .questions list */
