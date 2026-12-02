@@ -269,3 +269,11 @@ def test_the_common_words_are_no_names():
 ])
 def test_titles(question, expected):
     assert tagger.is_title(question) is expected
+
+
+def test_data_structure_words_are_not_redacted():
+    """Step E2: spaCy took "Graph" and "Trie" for names in Person 1's sample experiences."""
+    for text, kept in [("Focused intensely on Graph algorithms and DP problems.", "Graph algorithms"),
+                       ("Questions on Trie-based search autocomplete.", "Trie-based search")]:
+        assert kept in tag_experience(text)["cleaned_text"]
+        assert possible_names(tag_experience(text)["cleaned_text"]) == []

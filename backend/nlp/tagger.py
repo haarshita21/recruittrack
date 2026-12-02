@@ -150,6 +150,10 @@ ALGORITHM_NAMES = {
     "turing",
     "codd",
     "adam",  # the Adam optimizer (ML); spaCy tags it PERSON. Trade-off: a person named Adam isn't redacted
+    # data structures spaCy tagged PERSON in Person 1's sample data (step E2): "Focused on Graph algorithms",
+    # "Trie-based search". Not person names in India; never redacted.
+    "graph",
+    "trie",
 }
 
 # Placement vocabulary. spaCy sometimes labels these as people ("Why did you choose RVCE?" -> PERSON),
