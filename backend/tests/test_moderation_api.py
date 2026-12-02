@@ -127,7 +127,9 @@ def test_queue_item_shows_source_for_judging(client, submit):
 
 
 def test_queue_flags_possible_names_but_not_companies(client, submit):
-    eid = submit("Zubin from Sample Systems asked me about SQL joins.").json()["experience_id"]
+    # the company of drive 1, whatever the seed calls it (dev stubs: "Example Tech"; merged seed: the same)
+    company = query("SELECT c.name FROM companies c JOIN placement_drives d USING (company_id) WHERE d.drive_id = 1")[0][0]
+    eid = submit(f"Zubin from {company} asked me about SQL joins.").json()["experience_id"]
     item = next(
         i for i in client.get("/api/experiences/pending", headers=ADMIN).json()["items"]
         if i["experience_id"] == eid
@@ -135,7 +137,7 @@ def test_queue_flags_possible_names_but_not_companies(client, submit):
     assert "possible_names" in item
     # whichever way the tagger handled "Zubin" (unlisted), it is either redacted or flagged
     assert ("Zubin" not in item["text"]) or ("Zubin" in item["possible_names"])
-    assert "Sample" not in item["possible_names"] and "Systems" not in item["possible_names"]
+    assert not set(company.split()) & set(item["possible_names"])
 
 
 def test_queue_and_history_are_admin_only(client, submit):

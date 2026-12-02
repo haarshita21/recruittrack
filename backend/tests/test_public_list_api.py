@@ -128,5 +128,5 @@ def test_public_items_have_exactly_these_fields(client, world):
 
 
 def test_frontend_topic_list_matches_the_tagger():
-    js = Path(__file__).parents[2] / "frontend" / "src" / "topics.js"
+    js = Path(__file__).parents[2] / "frontend" / "src" / "p2" / "topics.js"  # merged repo: Person 2's pages are in src/p2
     assert re.findall(r'"([^"]+)"', js.read_text(encoding="utf-8")) == list(TOPIC_KEYWORDS)

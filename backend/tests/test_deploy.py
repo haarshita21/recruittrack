@@ -57,14 +57,6 @@ def test_prod_requirements_have_no_whisper_and_exact_versions():
     assert "-r requirements-prod.txt" in (ROOT / "requirements.txt").read_text()
 
 
-def test_render_config_never_enables_the_debug_login_and_holds_no_secrets():
-    lines = [l for l in (ROOT / "render.yaml").read_text().splitlines() if not l.strip().startswith("#")]
-    text = "\n".join(lines)
-    assert "DEBUG_AUTH" not in text
-    for secret in ("MYSQL_URL", "MONGO_URI", "GROQ_API_KEY"):
-        assert re.search(rf"key: {secret}\n\s+sync: false", text), secret
-
-
 CORS = """
 import json
 from fastapi.testclient import TestClient

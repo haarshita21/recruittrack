@@ -479,9 +479,10 @@ def test_admin_only(client, company, groq, what, body, headers, status):
 
 @needs_databases
 @pytest.mark.parametrize("what, body", [("search", {}), ("read", {"url": URL1, "token": "x"}), ("summarise", {"text": PAGE})])
-def test_only_companies_from_the_fallback_list(client, groq, what, body):
-    approved = query("SELECT d.company_id FROM student_experiences e JOIN placement_drives d USING (drive_id) "
-                     "WHERE e.moderation_status = 'approved' LIMIT 1")
+def test_only_companies_from_the_fallback_list(client, groq, submit, approve, what, body):
+    # Make our own approved experience (drive 1), so the test doesn't depend on data already in the database.
+    assert approve(submit().json()["experience_id"]).status_code == 200
+    approved = query("SELECT company_id FROM placement_drives WHERE drive_id = 1")
     for cid in (approved[0][0], 999999999):
         r = call(client, what, cid, **body)
         assert r.status_code == 409 and "Reload the page" in r.json()["detail"]
