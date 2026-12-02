@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import { Filter } from "lucide-react";
 import { api } from "../api/client.js";
 import TopicChart from "../components/TopicChart.jsx";
 
@@ -51,36 +52,38 @@ export default function Assessments() {
   const known = (list, value) => !value || list.includes(value);
 
   return (
-    <section className="page">
-      <h1>OA &amp; assessments</h1>
-      <p className="muted">What companies asked in online assessments and interview rounds, from recorded drives.</p>
+    <section className="page-content">
+      <p className="muted p2-intro">What companies asked in online assessments and interview rounds, from recorded drives.</p>
 
-      <div className="filters">
-        <label>
+      <div className="panel dashboard-filters">
+        <span className="filter-group-title"><Filter size={15} aria-hidden="true" /> Filter assessments</span>
+        <div className="filter-controls-row">
+        <label className="p2-filter">
           Company
-          <select value={company} onChange={(e) => setFilter("company", e.target.value)}>
+          <select className="filter-select" value={company} onChange={(e) => setFilter("company", e.target.value)}>
             <option value="">All companies</option>
             {!known(options.companies.map((c) => c.id), company) && <option value={company}>Selected company</option>}
             {options.companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <label>
+        <label className="p2-filter">
           Year
-          <select value={year} onChange={(e) => setFilter("year", e.target.value)}>
+          <select className="filter-select" value={year} onChange={(e) => setFilter("year", e.target.value)}>
             <option value="">All years</option>
             {!known(options.years, year) && <option value={year}>{year}</option>}
             {options.years.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </label>
-        {(company || year) && <button type="button" onClick={() => setParams({})}>Clear filters</button>}
+        {(company || year) && <button type="button" className="secondary-btn-sm" onClick={() => setParams({})}>Clear filters</button>}
+        </div>
       </div>
 
       {error ? (
-        <p className="error" role="alert">
-          {error} <button type="button" onClick={() => setRetries((n) => n + 1)}>Try again</button>
+        <p className="alert-banner error" role="alert">
+          {error} <button type="button" className="secondary-btn-sm" onClick={() => setRetries((n) => n + 1)}>Try again</button>
         </p>
       ) : data === null ? (
-        <p className="muted">Loading…</p>
+        <p className="empty-state">Loading…</p>
       ) : data.drives.length === 0 ? (
         <p className="muted" role="status">
           {company || year ? "No assessments recorded for these filters." : "No assessments recorded yet."}
@@ -94,22 +97,34 @@ export default function Assessments() {
 
 function Results({ drives, topics, platforms, levels }) {
   const total = levels.reduce((sum, l) => sum + l.assessment_count, 0);
+  const platformCount = platforms.filter((p) => p.platform).length;
   return (
-    <>
+    <div className="p2-stack">
+      {/* her company-detail KPI tiles */}
+      <div className="company-kpi-grid" style={{ margin: 0 }}>
+        <div className="company-kpi"><span>Assessment rounds</span><strong>{total}</strong></div>
+        <div className="company-kpi"><span>Drives</span><strong>{drives.length}</strong></div>
+        <div className="company-kpi"><span>Platforms recorded</span><strong>{platformCount}</strong></div>
+        <div className="company-kpi"><span>Approved experiences</span><strong>{topics.approved_experiences}</strong></div>
+      </div>
       <p className="muted" role="status">
         {plural(total, "assessment round")} in {plural(drives.length, "drive")}. Small numbers: read them as examples, not as trends.
       </p>
 
-      <h2>Topics</h2>
+      <div className="panel">
+      <h3>Topics</h3>
       <TopicChart topics={topics.topics} assessments={total} experiences={topics.approved_experiences} />
       {topics.external_experiences > 0 && (
-        <p className="muted">
+        <p className="muted" style={{ marginTop: 10 }}>
           The experiences include {plural(topics.external_experiences, "external post")}: from public websites, not from RVCE students.
         </p>
       )}
+      </div>
 
-      <h2>Difficulty</h2>
-      <table className="data">
+      <div className="p2-grid-2">
+      <div className="panel p2-scroll">
+      <h3>Difficulty</h3>
+      <table className="history-table">
         <thead><tr><th>Difficulty</th><th>Rounds</th><th>Average duration</th><th>Average questions</th></tr></thead>
         <tbody>
           {levels.filter((l) => l.assessment_count > 0).map((l) => (
@@ -122,10 +137,12 @@ function Results({ drives, topics, platforms, levels }) {
           ))}
         </tbody>
       </table>
-      <p className="muted small">Averages use only rounds where the value was recorded (SQL AVG skips NULL). – means none was.</p>
+      <p className="muted small" style={{ marginTop: 10 }}>Averages use only rounds where the value was recorded (SQL AVG skips NULL). – means none was.</p>
+      </div>
 
-      <h2>Platforms</h2>
-      <table className="data">
+      <div className="panel p2-scroll">
+      <h3>Platforms</h3>
+      <table className="history-table">
         <thead><tr><th>Platform</th><th>Rounds</th><th>Drives</th></tr></thead>
         <tbody>
           {platforms.map((p) => (
@@ -137,13 +154,15 @@ function Results({ drives, topics, platforms, levels }) {
           ))}
         </tbody>
       </table>
+      </div>
+      </div>
 
-      <h2>Rounds by drive</h2>
+      <div className="rt-section-heading" style={{ margin: "6px 0 0" }}><h3>Rounds by drive</h3></div>
       {drives.map((d) => (
-        <article key={d.drive_id} className="card" aria-label={`${d.company_name} ${d.role} ${d.year}`}>
+        <article key={d.drive_id} className="panel" aria-label={`${d.company_name} ${d.role} ${d.year}`}>
           <h3>{d.company_name} · {d.role} {d.year}</h3>
-          <div className="scroll">
-            <table className="data">
+          <div className="history-table-wrapper">
+            <table className="history-table">
               <thead><tr><th>Round</th><th>Type</th><th>Duration</th><th>Difficulty</th><th>Platform</th><th>Questions</th><th>Topics</th></tr></thead>
               <tbody>
                 {d.assessments.map((a) => (
@@ -162,6 +181,6 @@ function Results({ drives, topics, platforms, levels }) {
           </div>
         </article>
       ))}
-    </>
+    </div>
   );
 }

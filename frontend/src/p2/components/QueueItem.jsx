@@ -1,6 +1,7 @@
 // One experience in the Verification Queue: facts, redacted text, warnings, Approve/Reject, history.
 
 import { useState } from "react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { api } from "../api/client.js";
 import { externalLabel } from "../sources.js";
 import HighlightedText from "./HighlightedText.jsx";
@@ -68,29 +69,37 @@ export default function QueueItem({ item }) {
   }
 
   return (
-    <article className="card" aria-label={`Experience ${id}`}>
-      <h2>
-        <span className="item-number">#{id}</span> · {item.company_name} · {item.role} {item.year}
-        <span className={`badge ${status}`}>{status}</span>
-        {externalLabel(item) && <span className="badge external">{externalLabel(item)}</span>}
-      </h2>
+    <article className="experience-card" aria-label={`Experience ${id}`}>
+      <div className="experience-top">
+        <div className="experience-company-block">
+          <div className="company-logo" aria-hidden="true">{item.company_name.charAt(0)}</div>
+          <div>
+            <h3>
+              <span className="item-number">#{id}</span> · {item.company_name} · {item.role} {item.year}
+              <span className={`verify-badge ${status}`}>{status}</span>
+              {externalLabel(item) && <span className="verify-badge external">{externalLabel(item)}</span>}
+            </h3>
+            <span className="experience-role">{item.round_name} · {item.contributor}</span>
+          </div>
+        </div>
+      </div>
       <dl className="facts">
         <div><dt>Round</dt><dd>{item.round_name}</dd></div>
         <div><dt>Date of round</dt><dd>{item.experience_date}</dd></div>
         <div><dt>Source</dt><dd>{SOURCE_LABEL[item.source_type] ?? item.source_type}</dd></div>
-        <div><dt>Source verification</dt><dd>{item.source_verification}</dd></div>
+        <div><dt>Source verification</dt><dd><span className={`verify-badge ${item.source_verification}`}>{item.source_verification}</span></dd></div>
         <div><dt>Contributor</dt><dd>{item.contributor}</dd></div>
         <div><dt>Entered as</dt><dd>{MODE_LABEL[item.input_mode] ?? item.input_mode}</dd></div>
         <div><dt>Submitted</dt><dd>{item.created_at.replace("T", " ")}</dd></div>
       </dl>
 
       {/^https?:\/\//.test(item.source_url ?? "") && (
-        <p className="small">
+        <p className="muted small">
           Public post: <a href={item.source_url} target="_blank" rel="noopener noreferrer nofollow">{item.source_url}</a>
         </p>
       )}
       {names.length > 0 && (
-        <p className="warning" role="alert">
+        <p className="alert-banner warning" role="alert" style={{ marginBottom: 12 }}>
           Possible names not redacted: <strong>{names.join(", ")}</strong>. Check them before approving.
         </p>
       )}
@@ -100,19 +109,23 @@ export default function QueueItem({ item }) {
           {item.questions.map((q, i) => <li key={i}><HighlightedText text={q} words={names} /></li>)}
         </ul>
       )}
-      {item.difficulty && <p className="muted small">Difficulty: {item.difficulty}</p>}
-      <p className="muted small">Topics: {item.topics.length ? item.topics.join(", ") : "none detected"}</p>
+      <div className="topics-cloud">
+        {item.difficulty && <span className="count-pill">Difficulty: {item.difficulty}</span>}
+        {item.topics.length
+          ? item.topics.map((t) => <span key={t} className="topic-pill">{t}</span>)
+          : <span className="muted small">Topics: none detected</span>}
+      </div>
 
-      {error && <p className="error">{error}</p>}
+      {error && <p className="alert-banner error" style={{ marginTop: 12 }}>{error}</p>}
 
       {choice && (
-        <div className="confirm" role="group" aria-label={`Confirm decision on #${id}`}>
+        <div className="alert-banner warning confirm" style={{ marginTop: 12 }} role="group" aria-label={`Confirm decision on #${id}`}>
           <p><strong>{CONFIRM[choice].verb} #{id}? {CONFIRM[choice].effect}</strong></p>
           {/* Cancel is first and focused: a double click or Enter can't confirm by accident */}
-          <div className="actions">
-            <button type="button" autoFocus disabled={busy} onClick={() => setChoice(null)}>Cancel</button>
+          <div className="button-row">
+            <button type="button" className="secondary-btn-sm" autoFocus disabled={busy} onClick={() => setChoice(null)}>Cancel</button>
             <button
-              type="button" className={choice === "approved" ? "primary" : "danger"}
+              type="button" className={choice === "approved" ? "primary-btn-sm" : "danger-btn-sm"}
               disabled={busy} onClick={() => decide(choice)}
             >
               Confirm {CONFIRM[choice].verb.toLowerCase()}
@@ -121,14 +134,18 @@ export default function QueueItem({ item }) {
         </div>
       )}
 
-      <div className="actions">
+      <div className="button-row" style={{ marginTop: 14 }}>
         {status === "pending" && !choice && (
           <>
-            <button type="button" className="primary" disabled={busy} onClick={() => setChoice("approved")}>Approve</button>
-            <button type="button" className="danger" disabled={busy} onClick={() => setChoice("rejected")}>Reject</button>
+            <button type="button" className="success-btn-sm" disabled={busy} onClick={() => setChoice("approved")}>
+              <CheckCircle2 size={14} aria-hidden="true" /> Approve
+            </button>
+            <button type="button" className="danger-btn-sm" disabled={busy} onClick={() => setChoice("rejected")}>
+              <XCircle size={14} aria-hidden="true" /> Reject
+            </button>
           </>
         )}
-        <button type="button" disabled={busy} onClick={toggleHistory}>
+        <button type="button" className="secondary-btn-sm" disabled={busy} onClick={toggleHistory}>
           {showHistory ? "Hide history" : "Show history"}
         </button>
       </div>

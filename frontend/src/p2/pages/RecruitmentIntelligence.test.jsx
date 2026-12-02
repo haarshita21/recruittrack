@@ -60,7 +60,7 @@ afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 it.each([
   [{ role: "student", userId: 3 }, /only admins.*student/], [{ role: "alumni", userId: 2 }, /only admins.*alumni/],
-  [{ role: null }, /choose the Admin role/],
+  [{ role: null }, /log in as an admin/],
 ])("refuses %o and never asks the backend", (login, message) => {
   render(<RecruitmentIntelligence login={login} />);
   expect(screen.getByRole("alert").textContent).toMatch(message);

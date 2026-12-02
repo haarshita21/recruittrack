@@ -95,6 +95,8 @@ export const api = {
     return request(`/api/assessments/${what}${query.size ? `?${query}` : ""}`);
   },
   experienceCompanies: () => request("/api/experiences/companies"),
+  // Person 1's list of drives (public), for the drive dropdown on the Submit page
+  driveOptions: () => request("/api/drives-options"),
 
   // admin only (the backend answers 401/403 otherwise)
   pendingExperiences: (limit = 100) => request(`/api/experiences/pending?limit=${limit}`),

@@ -309,6 +309,36 @@ def test_admin_create_drive_checks(client, world, change, status):
     assert client.post("/api/admin/drives", headers=ADMIN, json=body).status_code == status
 
 
+def test_admin_create_drive_accepts_empty_optional_boxes(client, world):
+    """Step E2 bug: her form sends "" for an empty Package box (a number input) -> it was 422. Empty means NULL."""
+    body = {"company_id": world["company_id"], "role": f"Role {uuid.uuid4().hex[:6]}", "year": "2027",
+            "package": "", "eligibility_criteria": "  ", "drive_date": "", "campus": "RVCE", "drive_status": "UPCOMING"}
+    r = client.post("/api/admin/drives", headers=ADMIN, json=body)
+    assert r.status_code == 201, r.text
+    with get_engine().connect() as conn:
+        row = conn.execute(text("SELECT package_lpa, eligibility_criteria, drive_date FROM placement_drives "
+                                "WHERE drive_id = :d"), {"d": r.json()["drive_id"]}).one()
+    assert tuple(row) == (None, None, None)
+    # a box that is filled but wrong is still refused, with FastAPI's message
+    r = client.post("/api/admin/drives", headers=ADMIN, json={**body, "role": "Other", "package": "abc"})
+    assert r.status_code == 422 and r.json()["detail"][0]["loc"][-1] == "package"
+
+
+def test_admin_create_company_accepts_empty_optional_boxes(client):
+    name = f"P1Test empty {uuid.uuid4().hex[:8]}"
+    r = client.post("/api/admin/companies", headers=ADMIN,
+                    json={"name": name, "industry": "", "company_website": "", "description": " "})
+    try:
+        assert r.status_code == 201, r.text
+        with get_engine().connect() as conn:
+            row = conn.execute(text("SELECT industry, company_website, description FROM companies WHERE name = :n"),
+                               {"n": name}).one()
+        assert tuple(row) == (None, None, None)
+    finally:
+        with get_engine().begin() as conn:
+            conn.execute(text("DELETE FROM companies WHERE name = :n"), {"n": name})
+
+
 @pytest.mark.parametrize("body", [
     {"name": "x" * 101},
     {"name": "Fine name", "company_website": "javascript:alert(1)"},

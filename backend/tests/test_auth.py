@@ -106,7 +106,10 @@ def test_missing_or_garbage_token_is_401(client, headers):
 
 def test_changed_token_is_401(client):
     token = p1_auth.create_auth_token(3)  # a student's token, changed into... anything
-    changed = token[:-1] + ("A" if token[-1] != "A" else "B")
+    # Change the FIRST character of the signature (after the last "."). Not the last character of the token: in
+    # base64 its lowest bits can be padding, so changing it sometimes left the signature valid (a flaky test).
+    head, sig = token.rsplit(".", 1)
+    changed = f"{head}.{'A' if sig[0] != 'A' else 'B'}{sig[1:]}"
     assert client.get("/api/experiences/pending", headers=bearer(changed)).status_code == 401
 
 

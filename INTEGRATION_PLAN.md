@@ -163,6 +163,27 @@ Done by the human with the commands from the chat. Result: branch `person2-integ
 5. `src/p2/auth/devLogin.js` is no longer used by any page; my frontend tests use her login state instead.
 6. **Check:** `npm test`, `npm run build`, then click through every page as each role.
 
+### Step E2: fixes after the first click-through (added 2 Dec 2026)
+
+1. Admin Panel → Manage Records → Add Placement Drive with an empty Package gave "Request failed (422)": her form sends
+   `""` for an empty optional box. `backend/routers/admin.py`: empty optional fields (package, eligibility, drive_date;
+   company industry, website, description) become NULL before validation. Her `api.js` shows FastAPI's 422 list
+   ("package: Input should be a valid number") instead of "Request failed (422)". Tests in both.
+2. Submit Experience: the numeric Drive ID box becomes a dropdown "Company · Role · Year" from her public
+   `GET /api/drives-options` (no people in it, so safe for alumni); the value sent is still `drive_id`.
+3. Verification Queue: company names in the `companies` table are not flagged as "possible names" (already so; a
+   name like "Microsoft" is flagged only while it is not in the table). Test with a real company word.
+4. Dashboard greeting: "Welcome, Admin" for the admin account instead of "Welcome, Placement".
+5. Person 2's six pages use her design (her classes: page-content, panel, dashboard-filters, filter-select, form-field,
+   plain-input, navy primary-button, secondary/success/danger buttons, verify-badge, topic-pill, history-table,
+   experience-card, file-dropzone, alert-banner); no in-page big headings (her top bar shows the title);
+   `src/p2/styles.css` only adds what she has no class for. Her pages unchanged.
+6. `scripts/load_sample_data.py`: her `database/sample_data.sql` (old schema) translated into `recruittrack_merged`
+   only (refuses any other database); dry run by default, `--apply` writes; safe to run twice. Experiences through
+   Person 2's submit pipeline, the APPROVED ones approved by admin user 1 (trigger → moderation_log). No app_users,
+   sources or import_batches from her file.
+7. **Check:** `pytest`, `npm test`, `npm run build`, the loader's dry run shown before `--apply`, click-through again.
+
 ### Step F: demo and full check
 
 1. `scripts/start_demo.ps1` and `scripts/demo.py`: port 8000, `backend.main:app`, demo users with real hashes,

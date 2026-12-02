@@ -37,7 +37,7 @@ afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals(); });
 
 it.each([
   [{ role: "student", userId: 3 }, /only admins.*student/], [{ role: "alumni", userId: 2 }, /only admins.*alumni/],
-  [{ role: null }, /choose the Admin role/],
+  [{ role: null }, /log in as an admin/],
 ])("refuses %o", (login, message) => {
   render(<DataImport login={login} />);
   expect(screen.getByRole("alert").textContent).toMatch(message);

@@ -3,6 +3,7 @@
 // answers 401/403 whatever the page shows; a browser check alone can always be bypassed.
 
 import { useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { api } from "../api/client.js";
 import QueueItem from "../components/QueueItem.jsx";
 
@@ -10,16 +11,15 @@ const LIMIT = 100; // the API's maximum
 
 export default function VerificationQueue({ login }) {
   return (
-    <section className="page">
-      <h1>Verification queue</h1>
+    <section className="page-content">
       {login?.role === "admin" ? (
         // key: a different login gets a fresh queue; leaving admin removes the pending texts from the page
         <PendingList key={login.userId} />
       ) : (
-        <p className="warning" role="alert">
+        <p className="alert-banner warning" role="alert">
           {login?.role
             ? `Not allowed: only admins can review experiences (you are logged in as ${login.role}).`
-            : "Not allowed: choose the Admin role in the top bar first."}
+            : "Not allowed: log in as an admin first."}
         </p>
       )}
     </section>
@@ -41,19 +41,28 @@ function PendingList() {
     return () => { current = false; };
   }, [reloads]);
 
-  const reloadButton = <button type="button" onClick={() => setReloads((n) => n + 1)}>Refresh</button>;
+  const reloadButton = (
+    <button type="button" className="secondary-btn-sm" onClick={() => setReloads((n) => n + 1)}>
+      <RefreshCw size={13} /> Refresh
+    </button>
+  );
 
-  if (error) return <><p className="error" role="alert">{error}</p>{reloadButton}</>;
-  if (items === null) return <p className="muted">Loading…</p>;
+  if (error) return <div className="p2-stack"><p className="alert-banner error" role="alert">{error}</p><div>{reloadButton}</div></div>;
+  if (items === null) return <p className="empty-state">Loading…</p>;
 
   return (
     <>
-      <p className="muted">
-        {items.length === 0 ? "Nothing is waiting for review." : `${items.length} loaded, oldest first.`}{" "}
-        Approving publishes the text; a decision can't be changed here. {reloadButton}
-      </p>
-      {items.length === LIMIT && <p className="info">Showing the oldest {LIMIT}. Decide some, then refresh for more.</p>}
-      {items.map((item) => <QueueItem key={item.experience_id} item={item} />)}
+      <div className="p2-toolbar">
+        <p className="muted">
+          {items.length === 0 ? "Nothing is waiting for review." : `${items.length} loaded, oldest first.`}{" "}
+          Approving publishes the text; a decision can't be changed here.
+        </p>
+        {reloadButton}
+      </div>
+      <div className="experience-list">
+        {items.length === LIMIT && <p className="alert-banner info">Showing the oldest {LIMIT}. Decide some, then refresh for more.</p>}
+        {items.map((item) => <QueueItem key={item.experience_id} item={item} />)}
+      </div>
     </>
   );
 }

@@ -15,6 +15,21 @@ export function setStoredToken(token) {
   }
 }
 
+// FastAPI errors: {"detail": "text"}, or for 422 (a field Pydantic could not read) a list
+// [{"loc": ["body", "package"], "msg": "Input should be a valid number"}, ...]. Show the list as readable text.
+export function detailMessage(detail) {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail.length) {
+    return detail
+      .map((e) => {
+        const field = (e?.loc || []).filter((p) => p !== "body").join(".");
+        return field ? `${field}: ${e?.msg ?? "invalid value"}` : e?.msg ?? "invalid value";
+      })
+      .join("; ");
+  }
+  return null;
+}
+
 async function requestJson(endpoint, options = {}) {
   const token = getStoredToken();
   const headers = { ...(options.headers || {}) };
@@ -37,19 +52,12 @@ async function requestJson(endpoint, options = {}) {
     data = null;
   }
 
-  
-if (!response.ok) {
-  const message =
-    (data && (data.error || (
-      typeof data.detail === "string"
-        ? data.detail
-        : null
-    ))) || `Request failed (${response.status})`;
-
-  const err = new Error(message);
-  err.status = response.status;
-  throw err;
-}
+  if (!response.ok) {
+    const message = (data && (data.error || detailMessage(data.detail))) || `Request failed (${response.status})`;
+    const err = new Error(message);
+    err.status = response.status;
+    throw err;
+  }
 
   return data;
 }

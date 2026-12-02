@@ -3,7 +3,7 @@
 // reviewing the transcript = editing it. Submitting uses POST /api/experiences, which redacts names,
 // phones, emails, USNs and URLs and tags topics, the same way for all three input modes.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
 import { todayInIndia } from "../dates.js";
 import { useRecorder } from "../hooks/useRecorder.js";
@@ -13,7 +13,10 @@ const MAX_LENGTH = 10000; // same limit as the backend
 const MODE_LABEL = { text: "typed", audio: "recorded audio", live: "live speech" };
 
 export default function SubmitExperience({ login }) {
-  const [form, setForm] = useState({ drive_id: "1", round_name: "", experience_date: "" });
+  const [form, setForm] = useState({ drive_id: "", round_name: "", experience_date: "" });
+  // Drives for the dropdown: Person 1's GET /api/drives-options (public: only company, role, year, status; no people)
+  const [drives, setDrives] = useState(null); // null = loading
+  const [drivesError, setDrivesError] = useState(null);
   const [text, setText] = useState("");
   const [inputMode, setInputMode] = useState("text");
   const [reviewNote, setReviewNote] = useState(false);
@@ -25,6 +28,14 @@ export default function SubmitExperience({ login }) {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
 
+  useEffect(() => {
+    let current = true;
+    api.driveOptions()
+      .then((rows) => current && setDrives(rows))
+      .catch((err) => current && (setDrives([]), setDrivesError(err.message)));
+    return () => { current = false; };
+  }, []);
+
   const recorder = useRecorder();
   const speech = useSpeechRecognition({ onFinal: (phrase) => addVoiceText(phrase, "live") });
 
@@ -33,7 +44,7 @@ export default function SubmitExperience({ login }) {
     ? null
     : login?.role
       ? "Only alumni and admins can submit experiences."
-      : "Choose a role in the top bar first";
+      : "Log in as an alumnus first";
 
   function addVoiceText(newText, mode) {
     if (!newText) return;
@@ -117,6 +128,10 @@ export default function SubmitExperience({ login }) {
     e.preventDefault();
     setError(null);
     setResult(null);
+    if (!form.drive_id) {
+      setError("Choose the drive (company, role and year) first.");
+      return;
+    }
     if (form.experience_date > todayInIndia()) { // YYYY-MM-DD strings compare correctly
       setError("The date of the round cannot be in the future.");
       return;
@@ -149,32 +164,40 @@ export default function SubmitExperience({ login }) {
   const voiceBusy = recorder.recording || speech.listening || busy === "transcribing";
 
   return (
-    <section className="page">
-      <h1>Submit your interview experience</h1>
-      <p className="muted">
+    <section className="page-content">
+      <p className="muted p2-intro">
         It is anonymised before it is stored (names, phone numbers, emails, USNs and links are removed) and a
         moderator approves it before anyone can read it. Readers see e.g. "ISE student, 2026 batch".
       </p>
 
-      {roleMessage && <p className="warning">{roleMessage}</p>}
+      {roleMessage && <p className="alert-banner warning">{roleMessage}</p>}
 
-      <form onSubmit={submit} className="form">
-        <div className="row">
-          <label>
-            Drive ID
-            {/* TODO: replace with a company/drive dropdown once Person 1's drives endpoint exists */}
-            <input name="drive_id" type="number" min="1" required value={form.drive_id} onChange={updateField} />
+      <div className="p2-stack">
+      <form onSubmit={submit} className="form panel">
+        <div className="form-grid">
+          <label className="form-field">
+            Drive (Company · Role · Year)
+            {/* the value sent is still drive_id */}
+            <select name="drive_id" required value={form.drive_id} onChange={updateField} disabled={drives === null}>
+              <option value="">{drives === null ? "Loading drives…" : "Choose a drive…"}</option>
+              {(drives || []).map((d) => (
+                <option key={d.drive_id} value={String(d.drive_id)}>
+                  {d.company_name} · {d.role} · {d.year}
+                </option>
+              ))}
+            </select>
+            {drivesError && <span className="error small">Could not load the drives: {drivesError}</span>}
           </label>
-          <label>
+          <label className="form-field">
             Round
-            <input
+            <input className="plain-input"
               name="round_name" required maxLength={100} placeholder="e.g. Technical 1"
               value={form.round_name} onChange={updateField}
             />
           </label>
-          <label>
+          <label className="form-field">
             Date of the round
-            <input
+            <input className="plain-input"
               name="experience_date" type="date" required max={todayInIndia()}
               value={form.experience_date} onChange={updateField}
             />
@@ -182,18 +205,18 @@ export default function SubmitExperience({ login }) {
         </div>
 
         {/* starting needs a role that may submit; stopping is always allowed, so the mic can't get stuck on */}
-        <div className="voice-buttons">
+        <div className="button-row">
           {recorder.supported && (
             <button type="button" onClick={toggleRecording}
               disabled={!recorder.recording && (!canSubmitRole || speech.listening || busy !== null)}
-              className={recorder.recording ? "recording" : ""}>
+              className={`secondary-btn${recorder.recording ? " recording" : ""}`}>
               {recorder.recording ? "■ Stop recording" : "● Record a clip"}
             </button>
           )}
           {speech.supported ? (
             <button type="button" onClick={toggleLive}
               disabled={!speech.listening && (!canSubmitRole || recorder.recording || busy !== null)}
-              className={speech.listening ? "recording" : ""}>
+              className={`secondary-btn${speech.listening ? " recording" : ""}`}>
               {speech.listening ? "■ Stop live speech" : "🎙 Live speech"}
             </button>
           ) : (
@@ -205,16 +228,16 @@ export default function SubmitExperience({ login }) {
           browser's speech service (Google in Chrome, Microsoft in Edge).
         </p>
 
-        {busy === "transcribing" && <p className="info">Transcribing your recording…</p>}
+        {busy === "transcribing" && <p className="alert-banner info">Transcribing your recording…</p>}
         {reviewNote && (
-          <p className="info">
+          <p className="alert-banner info">
             Review the transcript below: fix anything that was misheard before you submit.
           </p>
         )}
 
-        <label>
+        <label className="form-field">
           Your experience <span className="muted small">(source: {MODE_LABEL[inputMode]})</span>
-          <textarea
+          <textarea className="plain-input"
             rows={12} required maxLength={MAX_LENGTH} value={text} onChange={onTextChange}
             readOnly={busy === "structuring"}
             placeholder="Type here, or use a voice button above. What was asked? Which topics? How hard was it?"
@@ -223,32 +246,33 @@ export default function SubmitExperience({ login }) {
         {speech.listening && <p className="interim">Hearing: {speech.interim || "…"}</p>}
         <p className="muted small right">{text.length} / {MAX_LENGTH}</p>
 
-        <div className="ai">
-          <button type="button" onClick={suggestStructure} disabled={!canSubmitRole || busy !== null || voiceBusy || !text.trim()}>
+        <div className="button-row">
+          <button type="button" className="secondary-btn" onClick={suggestStructure} disabled={!canSubmitRole || busy !== null || voiceBusy || !text.trim()}>
             {busy === "structuring" ? "Asking…" : "✨ Suggest structure (AI)"}
           </button>
-          {originalText !== null && <button type="button" disabled={busy !== null} onClick={restoreText}>Restore my text</button>}
+          {originalText !== null && <button type="button" className="secondary-btn" disabled={busy !== null} onClick={restoreText}>Restore my text</button>}
           <p className="muted small">
             Optional. Names and contact details are removed first, then only the redacted text is sent to Groq (USA).
             Never your recording.
           </p>
         </div>
         {suggestion && (
-          <div className="info" role="status">
+          <div className="alert-banner info" role="status">
             <p>
               <strong>AI suggestions: check everything below before you submit.</strong> The AI can be wrong or leave
               things out.
             </p>
             {suggestion.company === "unknown" ? (
-              <p>No known company was recognised: check the drive ID yourself.</p>
+              <p>No known company was recognised: choose the drive yourself.</p>
             ) : suggestion.drives.length === 0 ? (
-              <p>Company: {suggestion.company}, but it has no drives yet: check the drive ID yourself.</p>
+              <p>Company: {suggestion.company}, but it has no drives yet: choose the drive yourself.</p>
             ) : (
               <p>
                 Company: {suggestion.company}. Choose your drive:{" "}
                 {suggestion.drives.map((d) => (
                   <button
                     key={d.drive_id} type="button" aria-pressed={form.drive_id === String(d.drive_id)}
+                    className={`pill-button${form.drive_id === String(d.drive_id) ? " active" : ""}`} style={{ margin: "4px 6px 0 0" }}
                     onClick={() => setForm({ ...form, drive_id: String(d.drive_id) })}
                   >
                     {d.role} {d.year} (drive {d.drive_id})
@@ -259,11 +283,11 @@ export default function SubmitExperience({ login }) {
           </div>
         )}
 
-        <label>
+        <label className="form-field">
           Questions asked <span className="muted small">(optional, one per line)</span>
-          <textarea rows={4} value={questions} onChange={(e) => setQuestions(e.target.value)} />
+          <textarea className="plain-input" rows={4} value={questions} onChange={(e) => setQuestions(e.target.value)} />
         </label>
-        <label>
+        <label className="form-field">
           Difficulty <span className="muted small">(optional)</span>
           <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
             <option value="">Not stated</option>
@@ -274,17 +298,17 @@ export default function SubmitExperience({ login }) {
         </label>
 
         {(error || recorder.error || speech.error) && (
-          <p className="error">{error || recorder.error || speech.error}</p>
+          <p className="alert-banner error">{error || recorder.error || speech.error}</p>
         )}
 
-        <button type="submit" className="primary" disabled={busy !== null || voiceBusy || !text.trim()}>
+        <button type="submit" className="primary-button" disabled={busy !== null || voiceBusy || !text.trim()}>
           {busy === "submitting" ? "Submitting…" : "Submit for moderation"}
         </button>
       </form>
 
       {result && (
-        <div className="result">
-          <h2>Submitted. Waiting for moderation (#{result.experience_id})</h2>
+        <div className="panel p2-result">
+          <h3>Submitted. Waiting for moderation (#{result.experience_id})</h3>
           <p className="muted small">This is exactly what was stored after anonymisation:</p>
           <blockquote>{result.text}</blockquote>
           {result.questions?.length > 0 && <ul>{result.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>}
@@ -295,6 +319,7 @@ export default function SubmitExperience({ login }) {
           </p>
         </div>
       )}
+      </div>
     </section>
   );
 }

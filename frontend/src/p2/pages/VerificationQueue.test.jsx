@@ -35,7 +35,7 @@ describe("who may see it", () => {
   it.each([
     [{ role: "student", userId: 3 }, /Not allowed: only admins.*student/],
     [{ role: "alumni", userId: 2 }, /Not allowed: only admins.*alumni/],
-    [{ role: null, userId: null }, /Not allowed: choose the Admin role/],
+    [{ role: null, userId: null }, /Not allowed: log in as an admin/],
   ])("refuses %o and never asks the backend", (login, message) => {
     render(<VerificationQueue login={login} />);
     expect(screen.getByRole("alert").textContent).toMatch(message);

@@ -140,6 +140,28 @@ def test_queue_flags_possible_names_but_not_companies(client, submit):
     assert not set(company.split()) & set(item["possible_names"])
 
 
+def test_company_in_the_companies_table_is_not_flagged(client, submit):
+    """Step E2: "Microsoft" was flagged as a possible name because it was not in the companies table. A company that
+    IS in the table is never flagged; a real-looking name next to it still is."""
+    def flags():
+        items = client.get("/api/experiences/pending?limit=100", headers=ADMIN).json()["items"]
+        return next(i for i in items if i["experience_id"] == eid)["possible_names"]
+
+    eid = submit("Zubin from Microsoft asked me about SQL joins.").json()["experience_id"]
+    with get_engine().begin() as conn:
+        existed = conn.execute(text("SELECT COUNT(*) FROM companies WHERE name = 'Microsoft'")).scalar()
+        if not existed:
+            assert "Microsoft" in flags()  # not a known company yet: flagged, the moderator checks it
+            conn.execute(text("INSERT INTO companies (name) VALUES ('Microsoft')"))
+    try:
+        assert "Microsoft" not in flags()
+        assert "Zubin" in flags()
+    finally:
+        if not existed:
+            with get_engine().begin() as conn:
+                conn.execute(text("DELETE FROM companies WHERE name = 'Microsoft'"))
+
+
 def test_queue_and_history_are_admin_only(client, submit):
     eid = submit().json()["experience_id"]
     assert client.get("/api/experiences/pending").status_code == 401

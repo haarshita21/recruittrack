@@ -4,7 +4,16 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../api/client.js", () => ({ api: { submitExperience: vi.fn(), transcribe: vi.fn(), structure: vi.fn() } }));
+vi.mock("../api/client.js", () => ({
+  api: { submitExperience: vi.fn(), transcribe: vi.fn(), structure: vi.fn(), driveOptions: vi.fn() },
+}));
+
+// GET /api/drives-options rows (Person 1's shape)
+const DRIVES = [
+  { drive_id: 1, company_id: 1, company_name: "Example Tech", role: "SDE Intern", year: 2026, drive_status: "COMPLETED" },
+  { drive_id: 7, company_id: 2, company_name: "Sample Systems", role: "SDE", year: 2026, drive_status: "UPCOMING" },
+  { drive_id: 8, company_id: 2, company_name: "Sample Systems", role: "SDE", year: 2025, drive_status: "COMPLETED" },
+];
 import { api } from "../api/client.js";
 import { todayInIndia } from "../dates.js";
 import SubmitExperience from "./SubmitExperience.jsx";
@@ -40,6 +49,7 @@ beforeEach(() => {
   });
   api.submitExperience.mockResolvedValue({ experience_id: 5, text: "x", topics: [], question_types: [] });
   api.transcribe.mockResolvedValue({ transcript: "they asked SQL joins", input_mode: "audio" });
+  api.driveOptions.mockResolvedValue(DRIVES);
 });
 afterEach(() => {
   cleanup();
@@ -52,7 +62,10 @@ const record = () => screen.getByRole("button", { name: /Record a clip|Stop reco
 const live = () => screen.getByRole("button", { name: /live speech/i });
 const textbox = () => screen.getByLabelText(/Your experience/);
 
-function fillForm(date = "2025-08-19") {
+const driveBox = () => screen.getByLabelText(/^Drive/);
+async function fillForm(date = "2025-08-19") {
+  await screen.findByRole("option", { name: "Example Tech · SDE Intern · 2026" }); // the dropdown has loaded
+  fireEvent.change(driveBox(), { target: { value: "1" } });
   fireEvent.change(screen.getByLabelText("Round"), { target: { value: "Technical 1" } });
   fireEvent.change(screen.getByLabelText("Date of the round"), { target: { value: date } });
 }
@@ -61,11 +74,11 @@ function submitForm() {
 }
 
 describe("role check", () => {
-  it("disables both voice buttons and says why when no role is selected", () => {
+  it("disables both voice buttons and says why when nobody is logged in", () => {
     render(<SubmitExperience login={NOBODY} />);
     expect(record().disabled).toBe(true);
     expect(live().disabled).toBe(true);
-    expect(screen.getByText("Choose a role in the top bar first")).toBeTruthy();
+    expect(screen.getByText("Log in as an alumnus first")).toBeTruthy();
   });
 
   it("enables them, without the message, once a role is chosen", () => {
@@ -73,7 +86,7 @@ describe("role check", () => {
     rerender(<SubmitExperience login={ALUMNI} />);
     expect(record().disabled).toBe(false);
     expect(live().disabled).toBe(false);
-    expect(screen.queryByText("Choose a role in the top bar first")).toBeNull();
+    expect(screen.queryByText("Log in as an alumnus first")).toBeNull();
   });
 
   it("tells a student that only alumni and admins can submit", () => {
@@ -105,9 +118,9 @@ describe("date of the round", () => {
     expect(screen.getByLabelText("Date of the round").max).toBe(todayInIndia());
   });
 
-  it("refuses a future date without calling the backend", () => {
+  it("refuses a future date without calling the backend", async () => {
     render(<SubmitExperience login={ALUMNI} />);
-    fillForm("2999-01-01");
+    await fillForm("2999-01-01");
     fireEvent.change(textbox(), { target: { value: "SQL joins" } });
     submitForm();
     expect(screen.getByText("The date of the round cannot be in the future.")).toBeTruthy();
@@ -124,7 +137,7 @@ describe("input_mode sent to the backend", () => {
 
   it("is text when typed", async () => {
     render(<SubmitExperience login={ALUMNI} />);
-    fillForm();
+    await fillForm();
     fireEvent.change(textbox(), { target: { value: "SQL joins" } });
     submitForm();
     await screen.findByText(/Waiting for moderation \(#5\)/);
@@ -133,7 +146,7 @@ describe("input_mode sent to the backend", () => {
 
   it("is live after live speech, even when the transcript is edited", async () => {
     render(<SubmitExperience login={ALUMNI} />);
-    fillForm();
+    await fillForm();
     fireEvent.click(live());
     act(() => recognition.say("they asked deadlock"));
     fireEvent.click(live());
@@ -146,7 +159,7 @@ describe("input_mode sent to the backend", () => {
 
   it("is audio after a recording", async () => {
     render(<SubmitExperience login={ALUMNI} />);
-    fillForm();
+    await fillForm();
     fireEvent.click(record());
     await waitFor(() => expect(record().textContent).toMatch(/Stop/));
     fireEvent.click(record());
@@ -158,9 +171,9 @@ describe("input_mode sent to the backend", () => {
 });
 
 describe("live speech label, whatever happened earlier on the same page", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     render(<SubmitExperience login={ALUMNI} />);
-    fillForm();
+    await fillForm();
   });
 
   async function recordClip() {
@@ -271,7 +284,7 @@ describe("AI suggestions", () => {
 
   it("never overwrites a round the student typed, and restores their own text", async () => {
     render(<SubmitExperience login={ALUMNI} />);
-    fillForm();
+    await fillForm();
     type("my own words");
     fireEvent.click(ai());
     await screen.findByText(/check everything below/);
@@ -288,10 +301,10 @@ describe("AI suggestions", () => {
     type("x");
     fireEvent.click(ai());
     await screen.findByText(/Choose your drive/);
-    expect(screen.getByLabelText(/Drive ID/).value).toBe("1");
+    expect(driveBox().value).toBe(""); // two drives suggested: the student chooses
     api.structure.mockResolvedValue({ ...SUGGESTION, drives: [{ drive_id: 7, year: 2026, role: "SDE" }] });
     fireEvent.click(ai());
-    await waitFor(() => expect(screen.getByLabelText(/Drive ID/).value).toBe("7"));
+    await waitFor(() => expect(driveBox().value).toBe("7"));
   });
 
   it("says so when the company is unknown", async () => {
@@ -306,7 +319,7 @@ describe("AI suggestions", () => {
   it("changes nothing when Groq is unavailable, and the form can still be submitted", async () => {
     api.structure.mockRejectedValue(new Error("AI suggestions are not available right now."));
     render(<SubmitExperience login={ALUMNI} />);
-    fillForm();
+    await fillForm();
     type("my own words");
     fireEvent.click(ai());
     await screen.findByText(/not available right now/);
@@ -338,7 +351,7 @@ describe("AI suggestions", () => {
 
   it("keeps the input mode of a recording", async () => {
     render(<SubmitExperience login={ALUMNI} />);
-    fillForm();
+    await fillForm();
     fireEvent.click(record());
     await waitFor(() => expect(record().textContent).toMatch(/Stop/));
     fireEvent.click(record());
@@ -348,5 +361,37 @@ describe("AI suggestions", () => {
     submitForm();
     await screen.findByText(/Waiting for moderation/);
     expect(api.submitExperience.mock.calls[0][0].input_mode).toBe("audio");
+  });
+});
+
+describe("drive dropdown (step E2)", () => {
+  it("lists Person 1's drives as Company · Role · Year and sends the drive_id", async () => {
+    render(<SubmitExperience login={ALUMNI} />);
+    await fillForm();
+    expect([...driveBox().options].map((o) => o.text)).toEqual([
+      "Choose a drive…", "Example Tech · SDE Intern · 2026", "Sample Systems · SDE · 2026", "Sample Systems · SDE · 2025"]);
+    fireEvent.change(driveBox(), { target: { value: "8" } });
+    textbox().value = "";
+    fireEvent.change(textbox(), { target: { value: "They asked SQL joins." } });
+    submitForm();
+    await waitFor(() => expect(api.submitExperience).toHaveBeenCalled());
+    expect(api.submitExperience.mock.calls[0][0].drive_id).toBe(8);
+  });
+
+  it("refuses to submit before a drive is chosen", async () => {
+    render(<SubmitExperience login={ALUMNI} />);
+    await screen.findByRole("option", { name: "Example Tech · SDE Intern · 2026" });
+    fireEvent.change(screen.getByLabelText("Round"), { target: { value: "Technical 1" } });
+    fireEvent.change(screen.getByLabelText("Date of the round"), { target: { value: "2025-08-19" } });
+    fireEvent.change(textbox(), { target: { value: "They asked SQL joins." } });
+    submitForm();
+    expect(await screen.findByText(/Choose the drive/)).toBeTruthy();
+    expect(api.submitExperience).not.toHaveBeenCalled();
+  });
+
+  it("says so when the drives cannot be loaded", async () => {
+    api.driveOptions.mockRejectedValue(new Error("Cannot reach the server. Is the backend running?"));
+    render(<SubmitExperience login={ALUMNI} />);
+    expect(await screen.findByText(/Could not load the drives/)).toBeTruthy();
   });
 });

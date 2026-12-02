@@ -22,15 +22,14 @@ const asForm = (ai) => ({
 
 export default function RecruitmentIntelligence({ login }) {
   return (
-    <section className="page">
-      <h1>Recruitment intelligence</h1>
+    <section className="page-content">
       {login?.role === "admin" ? (
         <External key={login.userId} />
       ) : (
-        <p className="warning" role="alert">
+        <p className="alert-banner warning" role="alert">
           {login?.role
             ? `Not allowed: only admins can add external posts (you are logged in as ${login.role}).`
-            : "Not allowed: choose the Admin role in the top bar first."}
+            : "Not allowed: log in as an admin first."}
         </p>
       )}
     </section>
@@ -64,10 +63,10 @@ function External() {
     return () => { current = false; };
   }, [reloads]);
 
-  const reload = <button type="button" onClick={() => setReloads((n) => n + 1)}>Reload the list</button>;
-  if (loadError) return <><p className="error" role="alert">{loadError}</p>{reload}</>;
-  if (companies === null) return <p className="muted">Loading…</p>;
-  if (companies.length === 0) return <p className="info">Every company already has an approved experience. {reload}</p>;
+  const reload = <button type="button" className="secondary-btn" onClick={() => setReloads((n) => n + 1)}>Reload the list</button>;
+  if (loadError) return <><p className="alert-banner error" role="alert">{loadError}</p>{reload}</>;
+  if (companies === null) return <p className="empty-state">Loading…</p>;
+  if (companies.length === 0) return <p className="alert-banner info">Every company already has an approved experience. {reload}</p>;
 
   const company = companies.find((c) => String(c.company_id) === companyId);
   const set = (change) => setForm((f) => ({ ...f, ...change }));
@@ -207,14 +206,15 @@ function External() {
 
   return (
     <>
-      <p className="muted">
+      <p className="muted p2-intro">
         For companies without any approved experience. Search the web, or paste one public post yourself. Only a short summary and
         the link are stored, anonymised, as <strong>external and unverified</strong>, and wait in the Verification Queue.
       </p>
 
-      <form onSubmit={submit} className="form">
-        <div className="row">
-          <label>
+      <div className="p2-stack">
+      <form onSubmit={submit} className="form panel">
+        <div className="form-grid">
+          <label className="form-field">
             Company without approved experiences
             <select required value={companyId} onChange={chooseCompany} disabled={busy !== null}>
               <option value="">Choose…</option>
@@ -225,7 +225,7 @@ function External() {
               ))}
             </select>
           </label>
-          <label>
+          <label className="form-field">
             Drive
             <select required disabled={!company} {...field("drive")}>
               <option value="">Choose…</option>
@@ -235,36 +235,36 @@ function External() {
         </div>
 
         {company && (
-          <div className="ai">
-            <button type="button" onClick={search} disabled={busy !== null}>
+          <div className="button-row">
+            <button type="button" className="secondary-btn" onClick={search} disabled={busy !== null}>
               {busy === "searching" ? "Searching…" : reading ? "Reading a page…" : "🔎 Search the web"}
             </button>
             <p className="muted small">
               Optional, takes up to two minutes. Sends only the company's name and fixed words ("campus placement online assessment
               interview experience") to Groq (USA), which searches and reads pages with Exa. Our server opens no page.
             </p>
-            {searchError && <p className="error" role="alert">{searchError} {searchError.includes("Reload the page") && reload}</p>}
+            {searchError && <p className="alert-banner error" role="alert">{searchError} {searchError.includes("Reload the page") && reload}</p>}
           </div>
         )}
         {found && <SearchResults found={found} busy={busy} onUse={applyPage} onRead={readAndShow} />}
-        {before && <button type="button" disabled={busy !== null} onClick={undo}>Undo "Use"</button>}
+        {before && <button type="button" className="secondary-btn" disabled={busy !== null} onClick={undo}>Undo "Use"</button>}
 
-        <label>
+        <label className="form-field">
           Address of the public post <span className="muted small">(only admins can see it)</span>
-          <input type="url" required maxLength={500} placeholder="https://www.reddit.com/…" {...field("url")} />
+          <input className="plain-input" type="url" required maxLength={500} placeholder="https://www.reddit.com/…" {...field("url")} />
         </label>
 
         <details open={filledBy === "link" || post !== "" || undefined}>
           <summary>Page couldn't be read, or no search? Paste the post here</summary>
-          <label>
+          <label className="form-field">
             Pasted post <span className="muted small">(not stored)</span>
-            <textarea
+            <textarea className="plain-input"
               rows={8} maxLength={MAX_POST} readOnly={busy === "summarising"} value={post} onChange={(e) => setPost(e.target.value)}
               placeholder="Paste only the part about the interview. Leave out user names and comments."
             />
           </label>
-          <div className="ai">
-            <button type="button" onClick={summarise} disabled={busy !== null || !post.trim() || !company}>
+          <div className="button-row">
+            <button type="button" className="secondary-btn" onClick={summarise} disabled={busy !== null || !post.trim() || !company}>
               {busy === "summarising" ? "Asking…" : "✨ Suggest structure (AI)"}
             </button>
             <p className="muted small">
@@ -275,36 +275,36 @@ function External() {
         </details>
 
         {(filledBy === "page" || filledBy === "paste") && (
-          <p className="warning" role="status">
+          <p className="alert-banner warning" role="status">
             <strong>Filled in by AI: open the post and compare everything before you submit.</strong> The AI can be wrong.
           </p>
         )}
         {filledBy === "link" && !form.text && (
-          <p className="info" role="status">Only the address is filled in. Open the post and paste the relevant part above.</p>
+          <p className="alert-banner info" role="status">Only the address is filled in. Open the post and paste the relevant part above.</p>
         )}
         {otherCompany && (
-          <p className="warning" role="alert">The AI thinks this post is not about {company?.company_name ?? "the chosen company"}. Check the company.</p>
+          <p className="alert-banner warning" role="alert">The AI thinks this post is not about {company?.company_name ?? "the chosen company"}. Check the company.</p>
         )}
 
-        <label>
+        <label className="form-field">
           Summary in your own words <span className="muted small">(this is stored and shown; {form.text.length}/{MAX_SUMMARY})</span>
-          <textarea
+          <textarea className="plain-input"
             rows={6} required maxLength={MAX_SUMMARY} readOnly={busy === "summarising"} {...field("text")}
             placeholder="Which rounds, what was asked, how difficult. Don't copy sentences."
           />
         </label>
-        {isCopied && <p className="warning" role="alert">This copies a part of the post. Please write it in other words.</p>}
+        {isCopied && <p className="alert-banner warning" role="alert">This copies a part of the post. Please write it in other words.</p>}
 
-        <div className="row">
-          <label>
+        <div className="form-grid">
+          <label className="form-field">
             Round
-            <input required maxLength={100} placeholder="e.g. Technical 1, Whole process" {...field("round")} />
+            <input className="plain-input" required maxLength={100} placeholder="e.g. Technical 1, Whole process" {...field("round")} />
           </label>
-          <label>
+          <label className="form-field">
             Date of the round, or of the post if unknown
-            <input type="date" required max={todayInIndia()} {...field("date")} />
+            <input className="plain-input" type="date" required max={todayInIndia()} {...field("date")} />
           </label>
-          <label>
+          <label className="form-field">
             Difficulty <span className="muted small">(optional)</span>
             <select {...field("difficulty")}>
               <option value="">Not stated</option>
@@ -314,9 +314,9 @@ function External() {
             </select>
           </label>
         </div>
-        <label>
+        <label className="form-field">
           Questions asked <span className="muted small">(optional, one per line, at most 10)</span>
-          <textarea rows={4} {...field("questions")} />
+          <textarea className="plain-input" rows={4} {...field("questions")} />
         </label>
 
         <fieldset>
@@ -331,21 +331,22 @@ function External() {
           ))}
         </fieldset>
 
-        {error && <p className="error" role="alert">{error} {error.includes("Reload the page") && reload}</p>}
-        <button type="submit" className="primary" disabled={busy !== null || !form.text.trim()}>
+        {error && <p className="alert-banner error" role="alert">{error} {error.includes("Reload the page") && reload}</p>}
+        <button type="submit" className="primary-button" disabled={busy !== null || !form.text.trim()}>
           {busy === "submitting" ? "Submitting…" : "Submit for moderation"}
         </button>
       </form>
 
       {result && (
-        <div className="result">
-          <h2>Submitted. Waiting for moderation (#{result.experience_id}) <span className="badge external">External, {result.source_verification}</span></h2>
+        <div className="panel p2-result">
+          <h3>Submitted. Waiting for moderation (#{result.experience_id}) <span className="verify-badge external">External, {result.source_verification}</span></h3>
           <p className="muted small">This is exactly what was stored after anonymisation:</p>
           <blockquote>{result.text}</blockquote>
           {result.questions.length > 0 && <ul>{result.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>}
           <p className="muted small">Source: {result.source_url}</p>
         </div>
       )}
+      </div>
     </>
   );
 }
@@ -354,10 +355,10 @@ function External() {
 function SearchResults({ found, busy, onUse, onRead }) {
   const results = found.results.filter((r) => /^https?:\/\//.test(r.url));
   if (results.length === 0) {
-    return <p className="info">No suitable post found ({found.found} results checked). You can still paste a post yourself.</p>;
+    return <p className="alert-banner info">No suitable post found ({found.found} results checked). You can still paste a post yourself.</p>;
   }
   return (
-    <ul aria-label="Search results">
+    <ul className="results" aria-label="Search results">
       {results.map((r) => (
         <li key={r.url}>
           <strong>{r.title}</strong>{!r.certain && <span className="muted small"> (maybe not about campus hiring here)</span>}
@@ -365,9 +366,9 @@ function SearchResults({ found, busy, onUse, onRead }) {
           {busy === r.url && <p className="muted">Reading this page…</p>}
           {r.ai && <p>{r.ai.summary}</p>}
           {r.failed && <p className="muted small">Summary not available: open the link</p>}
-          {r.ai && <button type="button" disabled={busy !== null} onClick={() => onUse(r, r.ai)}>Use this</button>}
-          {!r.ai && !r.failed && <button type="button" disabled={busy !== null} onClick={() => onRead(r)}>Read this page (AI)</button>}{" "}
-          {!r.ai && <button type="button" disabled={busy !== null} onClick={() => onUse(r, null)}>Use this link</button>}
+          {r.ai && <button type="button" className="secondary-btn" disabled={busy !== null} onClick={() => onUse(r, r.ai)}>Use this</button>}
+          {!r.ai && !r.failed && <button type="button" className="secondary-btn" disabled={busy !== null} onClick={() => onRead(r)}>Read this page (AI)</button>}{" "}
+          {!r.ai && <button type="button" className="secondary-btn" disabled={busy !== null} onClick={() => onUse(r, null)}>Use this link</button>}
         </li>
       ))}
     </ul>

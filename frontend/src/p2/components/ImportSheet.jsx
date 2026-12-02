@@ -7,10 +7,10 @@ export default function ImportSheet({ name, sheet, problemsOnly }) {
   if (rows.length === 0) return null;
 
   return (
-    <>
-      <h2>{name}</h2>
-      <div className="scroll">
-        <table className="data import" aria-label={name}>
+    <div className="panel">
+      <h3>{name}</h3>
+      <div className="history-table-wrapper">
+        <table className="history-table import" aria-label={name}>
           <thead>
             <tr>
               <th scope="col">Excel row</th><th scope="col">Status</th>
@@ -39,6 +39,6 @@ export default function ImportSheet({ name, sheet, problemsOnly }) {
           </tbody>
         </table>
       </div>
-    </>
+    </div>
   );
 }

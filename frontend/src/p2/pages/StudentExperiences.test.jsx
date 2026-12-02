@@ -33,7 +33,7 @@ describe("the list", () => {
     const cards = await screen.findAllByRole("article");
     expect(cards.map((c) => c.querySelector("blockquote").textContent)).toEqual(["Text 9", "Text 4"]);
     for (const t of ["Example Tech · SDE Intern 2026", /Technical 1 · 2026-08-19/, "DBMS", "Coding questions",
-      "ISE student, 2026 batch · source verified"]) expect(within(cards[0]).getByText(t)).toBeTruthy();
+      "ISE student, 2026 batch", "source verified"]) expect(within(cards[0]).getByText(t)).toBeTruthy();
     expect(screen.getByRole("status").textContent).toMatch(/^2 experiences/);
   });
 

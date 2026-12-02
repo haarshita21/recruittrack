@@ -4,7 +4,7 @@ from datetime import date
 
 import mysql.connector
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from database.connection import get_connection
 from fastapi_auth import require_admin  # = require_role("admin") of backend/services/auth.py (step C)
@@ -18,11 +18,21 @@ logger = logging.getLogger(__name__)
 
 
 # Request models
+
+def _blank_to_none(value):
+    """Her forms send "" for an empty optional box (an empty number input too). "" is not a number, so Pydantic
+    answered 422; an empty optional field means "not given", i.e. NULL."""
+    if isinstance(value, str) and not value.strip():
+        return None
+    return value
+
 class CompanyCreate(BaseModel):
     name: str
     industry: str | None = None
     company_website: str | None = None
     description: str | None = None
+
+    _blank = field_validator("industry", "company_website", "description", mode="before")(_blank_to_none)
 
 
 class DriveCreate(BaseModel):
@@ -34,6 +44,8 @@ class DriveCreate(BaseModel):
     eligibility_criteria: str | None = None
     drive_status: str = "UPCOMING"
     drive_date: date | None = None    # merged schema (recruitment_month is computed from it); her form doesn't send it yet
+
+    _blank = field_validator("package", "eligibility_criteria", "drive_date", mode="before")(_blank_to_none)
 
 
 # Merged schema: campus is ENUM('on-campus','off-campus','virtual'). Her form's free text "RVCE" meant a drive held at

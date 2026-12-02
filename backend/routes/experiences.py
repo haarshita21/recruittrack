@@ -81,11 +81,13 @@ def create_experience(body: ExperienceIn, user=Depends(require_role("alumni", "a
     return save_experience(body, new_source, user_id=user["user_id"])
 
 
-def save_experience(body, get_source, user_id=None, topics=()):
+def save_experience(body, get_source, user_id=None, topics=(), student_id=None):
     """
-    The two-database submit, also used by routes/intelligence.py. get_source(conn) -> source_id runs inside the
-    transaction, after the drive check. user_id None = not written by one of our students (student_id stays NULL).
-    topics: chosen by a person, stored in addition to the ones the tagger finds.
+    The two-database submit, also used by routes/intelligence.py and scripts/load_sample_data.py. get_source(conn)
+    -> source_id runs inside the transaction, after the drive check. user_id None = not written by one of our
+    students (student_id stays NULL). topics: chosen by a person, stored in addition to the ones the tagger finds.
+    student_id: only for loading recorded experiences whose author has no login (sample data); the student's row
+    gives the anonymous label ("CSE student, 2026 batch"). The API never passes it: there it comes from the login.
     """
     # Step 1: validate (Pydantic already did the shape) and run NLP before touching any DB.
     try:
@@ -114,10 +116,11 @@ def save_experience(body, get_source, user_id=None, topics=()):
             if drive_exists is None:
                 raise HTTPException(status_code=400, detail=f"drive_id {body.drive_id} does not exist.")
 
-            student_id = conn.execute(
-                text("SELECT student_id FROM app_users WHERE user_id = :user_id"),
-                {"user_id": user_id},
-            ).scalar()  # no user -> no row -> None
+            if student_id is None:
+                student_id = conn.execute(
+                    text("SELECT student_id FROM app_users WHERE user_id = :user_id"),
+                    {"user_id": user_id},
+                ).scalar()  # no user -> no row -> None
 
             source_id = get_source(conn)
 

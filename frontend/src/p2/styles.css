@@ -1,112 +1,115 @@
-/* Person 2's pages inside Person 1's layout (INTEGRATION_PLAN.md step E.4).
-   Every rule is scoped under .p2, the wrapper App.jsx puts around these pages, so nothing here can change her pages
-   (both used .topbar, .brand, .muted, .error, .warning, and plain button/input rules).
-   :root and main became the wrapper itself; the old body rule was dropped (her layout owns the page background). */
-/* Plain CSS, no framework: a few rules are enough for the skeleton. */
-.p2 {
-  --text: #1f2933;
-  --muted: #616e7c;
-  --line: #d9e2ec;
-  --accent: #1f6feb;
-  --danger: #c62828;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--text);
-  line-height: 1.5;
-}
-.p2 * { box-sizing: border-box; }
-.p2 .topbar {
-  display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
-  padding: 0.75rem 1.5rem; background: white; border-bottom: 1px solid var(--line);
-}
-.p2 .topbar a { color: var(--text); text-decoration: none; }
-.p2 .topbar nav { display: flex; gap: 1rem; flex: 1; }
-.p2 .topbar nav a.active { color: var(--accent); font-weight: 600; }
-.p2 .brand { font-weight: 700; }
-.p2 .devlogin { font-size: 0.85rem; color: var(--muted); }
-.p2 { max-width: 860px; margin: 0 auto; padding: 1.5rem; }
-.p2 .page h1 { margin-top: 0; }
-.p2 .form { display: flex; flex-direction: column; gap: 1rem; }
-.p2 .form label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; }
-.p2 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
-.p2 input, .p2 textarea, .p2 select { font: inherit; padding: 0.5rem; border: 1px solid var(--line); border-radius: 6px; }
-.p2 textarea { resize: vertical; }
-.p2 button { font: inherit; padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: 6px;
-  background: white; cursor: pointer; }
-.p2 button:disabled { opacity: 0.5; cursor: not-allowed; }
-.p2 button.primary { background: var(--accent); color: white; border-color: var(--accent); align-self: flex-start; }
-.p2 button.recording { border-color: var(--danger); color: var(--danger); }
-.p2 .voice-buttons { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
-.p2 .muted { color: var(--muted); }
-.p2 .small { font-size: 0.85rem; font-weight: normal; }
+/* Person 2's pages inside Person 1's layout (INTEGRATION_PLAN.md steps E.4 and E2).
+   The pages use HER classes for everything she already has: page-content, panel, panel-heading, dashboard-filters,
+   filter-select, form-field, plain-input, primary-button, secondary-btn(-sm), success/danger-btn-sm, pill-button,
+   verify-badge, topic-pill, count-pill, alert-banner, history-table, experience-card, file-dropzone.
+   This file only adds what she has no class for (bars of the topic chart, the queue's facts, highlighted names, ...).
+   Every rule is scoped under .p2 (the wrapper App.jsx puts around these pages), so nothing here can change her pages.
+   Colours: her variables (--rt-navy, --rt-gold, --rt-sage ...), defined in her index.css. */
+
+/* ---------- page frame ---------- */
+.p2 .p2-intro { max-width: 980px; margin: 0 0 18px; font-size: 13px; }
+.p2 .p2-stack { display: flex; flex-direction: column; gap: 18px; }
+.p2 .p2-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.p2 .panel h3 { font: 800 15px 'Manrope', sans-serif; color: var(--rt-royal, #10294c); margin: 0 0 6px; letter-spacing: -.2px; }
+.p2 .panel-heading h3 { margin: 0 0 5px; }
+.p2 .panel-heading p { font-size: 11px; color: #72869b; }
+.p2 .p2-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+.p2 .p2-toolbar .muted { font-size: 12px; }
+.p2 .muted.small, .p2 .small { font-size: 11px; }
 .p2 .right { text-align: right; margin: 0; }
-.p2 .info { background: #e8f1fe; padding: 0.5rem 0.75rem; border-radius: 6px; margin: 0; }
-.p2 .warning { background: #fff4e5; padding: 0.5rem 0.75rem; border-radius: 6px; }
-.p2 .error { color: var(--danger); margin: 0; }
-.p2 .interim { color: var(--muted); font-style: italic; margin: 0; }
-.p2 .result { margin-top: 2rem; padding: 1rem 1.25rem; background: white; border: 1px solid var(--line); border-radius: 8px; }
-.p2 .result h2 { font-size: 1.1rem; margin-top: 0; }
-.p2 blockquote { margin: 0.5rem 0; padding: 0.5rem 1rem; border-left: 3px solid var(--accent); background: #f7f9fb; }
-/* verification queue */
-.p2 .card { margin-top: 1rem; padding: 1rem 1.25rem; background: white; border: 1px solid var(--line); border-radius: 8px; }
-.p2 .card h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
-.p2 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem 1rem; margin: 0; }
-.p2 .facts dt { color: var(--muted); font-size: 0.8rem; }
-.p2 .facts dd { margin: 0; }
-.p2 .badge { margin-left: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.75rem; background: #e4e7eb; }
-.p2 .badge.approved { background: #d8f3dc; }
-.p2 .badge.rejected { background: #fde2e1; }
-.p2 mark { background: #ffd166; padding: 0 0.15rem; border-radius: 3px; }
-.p2 .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-.p2 button.danger { border-color: var(--danger); color: var(--danger); }
-.p2 .history { margin: 0.75rem 0 0; font-size: 0.9rem; }
-.p2 .item-number { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
-.p2 .confirm { margin-bottom: 0.75rem; padding: 0.75rem 1rem; background: #fff4e5; border: 1px solid #f0b429; border-radius: 6px; }
-.p2 .confirm p { margin: 0 0 0.5rem; }
-/* student experiences */
-.p2 .filters { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; }
-.p2 .filters label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; }
-.p2 .tags { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.5rem 0; }
-.p2 .tags .badge { margin-left: 0; }
-/* AI suggestions */
-.p2 .ai { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
-.p2 .ai p { flex-basis: 100%; margin: 0; }
-.p2 .info p { margin: 0.25rem 0; }
-.p2 .info button { margin: 0 0.5rem 0.25rem 0; }
-.p2 .info button[aria-pressed="true"] { border-color: var(--accent); background: white; font-weight: 600; }
-.p2 .questions { margin: 0.5rem 0; }
-/* assessments */
-.p2 .page h2 { margin: 2rem 0 0.5rem; }
-.p2 .card h3 { margin: 0 0 0.5rem; }
-.p2 .card h2 { margin: 0 0 0.5rem; }
-.p2 table { border-collapse: collapse; width: 100%; }
-.p2 .data { background: white; font-size: 0.95rem; }
-.p2 .data th, .p2 .data td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; }
-.p2 .data thead th { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
-.p2 .data tbody th { font-weight: 600; }
-.p2 .scroll { overflow-x: auto; }
+.p2 .error { color: #b42332; font-size: 12px; margin: 0; }
+.p2 .alert-banner { margin: 0; }
+.p2 .alert-banner.info { background: var(--rt-navy-soft, #eef2f8); border: 1px solid #d6deec; color: var(--rt-royal, #10294c); }
+.p2 .alert-banner p { margin: 0.25rem 0; }
+.p2 .interim { color: #72869b; font-style: italic; margin: 0; font-size: 12px; }
+.p2 a { color: var(--rt-royal-2, #193d69); text-decoration: underline; overflow-wrap: anywhere; }
 .p2 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.p2 .legend { display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: 0.9rem; margin: 0.25rem 0 0.5rem; }
-.p2 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
-.p2 .s1 { background: #257de0; }
-.p2 .s2 { background: #f47230; }
-.p2 .topic-chart { background: white; table-layout: fixed; }
-.p2 .topic-chart th { width: 11rem; text-align: left; font-weight: 600; padding: 0.35rem 0.6rem; }
-.p2 .topic-chart td { padding: 0.35rem 0.5rem; white-space: nowrap; }
-.p2 .topic-chart tbody tr:hover { background: #f1f5f9; }
-.p2 .bar { display: inline-block; width: calc((100% - 2.5rem) * var(--share)); min-width: 2px; height: 16px; border-radius: 0 4px 4px 0; vertical-align: middle; }
-.p2 .bar-value { margin-left: 0.4rem; font-variant-numeric: tabular-nums; }
-/* demo banner: stays visible while scrolling */
-.p2 .demo-banner { position: sticky; top: 0; z-index: 10; padding: 0.4rem; text-align: center; font-weight: 700; background: #ffd166; color: #1f2933; }
-/* data import */
-.p2 .file { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-.p2 .import td, .p2 .import tbody th { vertical-align: top; }
+
+/* ---------- filter bar (her dashboard-filters panel; labels above the selects) ---------- */
+.p2 .p2-filter { display: flex; flex-direction: column; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: .6px;
+  text-transform: uppercase; color: #72869b; }
+.p2 .filter-controls-row { align-items: flex-end; }
+
+/* ---------- forms (her form-field labels, plain-input boxes) ---------- */
+.p2 .form { display: flex; flex-direction: column; gap: 16px; }
+.p2 .form-field { font-size: 11px; font-weight: 700; color: #555a73; }
+.p2 .form-field .muted { font-weight: 400; }
+.p2 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.p2 textarea.plain-input { resize: vertical; line-height: 1.6; font-size: 13px; }
+.p2 .plain-input:focus, .p2 .form-field select:focus, .p2 .form-field textarea:focus { border-color: var(--rt-gold, #d4a843); }
+.p2 .button-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.p2 .button-row .muted { flex-basis: 100%; }
+.p2 .primary-button { align-self: flex-start; }
+.p2 .primary-button:disabled, .p2 .secondary-btn:disabled, .p2 .secondary-btn-sm:disabled,
+.p2 .success-btn-sm:disabled, .p2 .danger-btn-sm:disabled, .p2 .pill-button:disabled { opacity: .5; cursor: not-allowed; }
+.p2 .secondary-btn.recording { border-color: #c43d45; color: #c43d45; background: #ffecee; }
+.p2 fieldset { border: 1px solid #e3e4ef; border-radius: 9px; padding: 10px 14px; margin: 0; }
+.p2 legend { font-size: 11px; font-weight: 700; color: #555a73; padding: 0 4px; }
+.p2 label.check { display: inline-flex; align-items: center; gap: 6px; margin: 4px 16px 4px 0; font-size: 12px; font-weight: 500; color: #383e58; }
+.p2 details > summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--rt-royal-2, #193d69); margin-bottom: 10px; }
+
+/* ---------- badges (her verify-badge; plus the two states she has no colour for) ---------- */
+.p2 .verify-badge { margin-left: 8px; vertical-align: middle; text-transform: capitalize; }
+.p2 .verify-badge.external { background: var(--rt-gold-soft, #fbf4e2); color: var(--rt-gold-deep, #a97e1f); border: 1px solid #edd8a1; text-transform: none; }
+.p2 .verify-badge.unverified, .p2 .verify-badge.corroborated { background: #fff8e6; color: #b47504; }
+.p2 .verify-badge.corroborated { background: #eaf0f7; color: var(--rt-royal-2, #193d69); }
+.p2 .topics-cloud { margin: 10px 0 0; }
+
+/* ---------- experience text, highlighted names ---------- */
+.p2 blockquote { margin: 0 0 12px; padding: 12px 16px; border-left: 3px solid var(--rt-gold, #d4a843); background: #fbfaf6;
+  border-radius: 0 9px 9px 0; font-size: 13px; line-height: 1.65; color: #2b3550; white-space: pre-wrap; }
+.p2 mark { background: #f6dc93; color: #3a2a00; padding: 0 3px; border-radius: 3px; font-weight: 700; }
+.p2 .questions { margin: 0 0 12px; padding-left: 20px; font-size: 12px; color: #383e58; line-height: 1.6; }
+
+/* ---------- Verification Queue item ---------- */
+.p2 .item-number { font-weight: 800; color: var(--rt-gold-deep, #a97e1f); }
+.p2 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 18px; margin: 4px 0 14px;
+  padding: 12px 14px; background: #f8fafc; border: 1px solid #edf1f6; border-radius: 10px; }
+.p2 .facts dt { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #8a98a8; }
+.p2 .facts dd { margin: 3px 0 0; font-size: 12px; color: #142a45; font-weight: 600; }
+.p2 .confirm { margin: 0 0 12px; }
+.p2 .confirm p { margin: 0 0 8px; }
+.p2 .history { margin: 12px 0 0; padding-left: 20px; font-size: 12px; color: #4d5a6e; }
+.p2 .experience-card + .experience-card, .p2 .panel + .panel { margin-top: 0; }
+
+/* ---------- tables (her history-table; tables that wrap long text) ---------- */
+.p2 .history-table th[scope="row"] { background: transparent; color: #30304b; font-size: 12px; font-weight: 700;
+  text-transform: none; letter-spacing: 0; padding: 14px; }
+.p2 .wrap td, .p2 .wrap th { white-space: normal; }
+.p2 .p2-scroll { width: 100%; overflow-x: auto; }
+
+/* ---------- Topic chart: a real table with bars in the cells; both bars use ONE scale ----------
+   Navy and gold: they differ in lightness as well as hue, so they stay apart for colour-blind readers too. */
+.p2 .legend { display: flex; gap: 20px; flex-wrap: wrap; font-size: 12px; color: #4d5a6e; margin: 0 0 10px; }
+.p2 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+.p2 .s1 { background: #12375e; }
+.p2 .s2 { background: #d4a843; }
+.p2 .topic-chart { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.p2 .topic-chart th { width: 11rem; text-align: left; font-size: 12px; font-weight: 700; color: #142a45; padding: 7px 10px 7px 0; }
+.p2 .topic-chart td { padding: 7px 8px; white-space: nowrap; font-size: 12px; }
+.p2 .topic-chart tbody tr { border-bottom: 1px solid #f0f2f6; }
+.p2 .topic-chart tbody tr:hover { background: #fbfaf6; }
+.p2 .bar { display: inline-block; width: calc((100% - 2.5rem) * var(--share)); min-width: 2px; height: 14px; border-radius: 0 4px 4px 0; vertical-align: middle; }
+.p2 .bar-value { margin-left: 6px; font-variant-numeric: tabular-nums; font-weight: 700; color: #142a45; }
+
+/* ---------- Data Import ---------- */
+.p2 .file-dropzone { border-color: #d9c48f; background: #fdfaf2; color: var(--rt-gold-deep, #a97e1f); }
+.p2 .file-dropzone:hover { border-color: var(--rt-gold, #d4a843); background: var(--rt-gold-soft, #fbf4e2); }
+.p2 .import td, .p2 .import tbody th { vertical-align: top; white-space: normal; }
 .p2 .import td:nth-child(2) { min-width: 16rem; }
-.p2 .row-error { background: #fff5f5; }
-.p2 .row-duplicate { color: var(--muted); }
-.p2 .bad { background: #fde2e1; outline: 2px solid var(--danger); outline-offset: -2px; font-weight: 600; }
-/* posts from public websites */
-.p2 .badge.external { background: #fff4e5; border: 1px solid #b45309; color: #7c2d12; font-weight: 700; }
-.p2 a { overflow-wrap: anywhere; }
-.p2 fieldset { border: 1px solid var(--line); border-radius: 8px; }
-.p2 .form label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 0.35rem; margin-right: 1rem; font-weight: 400; }
-.p2 .form label.check input { width: auto; }
+.p2 .row-error { background: #fff7f7; }
+.p2 .row-duplicate td { color: #9aa3b0; }
+.p2 .bad { background: #ffecee; outline: 2px solid #c43d45; outline-offset: -2px; font-weight: 700; color: #b42332 !important; }
+.p2 .p2-result { border-left: 4px solid var(--rt-sage, #6b9e78); }
+.p2 .p2-result h3 { color: var(--rt-sage-deep, #447250); }
+
+/* ---------- Recruitment Intelligence search results ---------- */
+.p2 .results { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.p2 .results li { border: 1px solid #e3eaf1; border-radius: 11px; padding: 12px 14px; background: #fff; font-size: 12px; }
+.p2 .results li p { margin: 6px 0; }
+
+/* ---------- demo banner: stays visible while scrolling ---------- */
+.p2 .demo-banner { position: sticky; top: 0; z-index: 10; padding: 6px; text-align: center; font-weight: 700;
+  background: var(--rt-gold-soft, #fbf4e2); color: var(--rt-gold-deep, #a97e1f); }
+
+@media (max-width: 900px) { .p2 .p2-grid-2 { grid-template-columns: 1fr; } }

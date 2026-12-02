@@ -2,6 +2,7 @@
 // As in the Verification Queue, the role check here is only for a clear message; the backend decides.
 
 import { useEffect, useRef, useState } from "react";
+import { Download, FileSpreadsheet } from "lucide-react";
 import { api } from "../api/client.js";
 import ImportSheet from "../components/ImportSheet.jsx";
 
@@ -13,15 +14,14 @@ export const SHEET_LABEL = {
 
 export default function DataImport({ login }) {
   return (
-    <section className="page">
-      <h1>Data import</h1>
+    <section className="page-content">
       {login?.role === "admin" ? (
         <Import key={login.userId} />
       ) : (
-        <p className="warning" role="alert">
+        <p className="alert-banner warning" role="alert">
           {login?.role
             ? `Not allowed: only admins can import data (you are logged in as ${login.role}).`
-            : "Not allowed: choose the Admin role in the top bar first."}
+            : "Not allowed: log in as an admin first."}
         </p>
       )}
     </section>
@@ -108,24 +108,35 @@ function Import() {
   const fresh = preview ? count(preview, "new") : 0;
 
   return (
-    <>
-      <p className="muted">
-        1. Download the template and fill it in. 2. Choose the file: it's checked, and nothing is written.
-        3. Confirm: everything is imported together, or nothing at all.
-      </p>
-      <div className="actions">
-        <button type="button" onClick={download} disabled={!!busy}>Download template</button>
-        <label className="file">
-          Filled-in file (.xlsx){" "}
+    <div className="p2-stack">
+      <div className="panel">
+        <div className="panel-heading">
+          <div>
+            <h3>Import from Excel</h3>
+            <p>
+              1. Download the template and fill it in. 2. Choose the file: it's checked, and nothing is written.
+              3. Confirm: everything is imported together, or nothing at all.
+            </p>
+          </div>
+          <button type="button" className="secondary-btn" onClick={download} disabled={!!busy}>
+            <Download size={14} aria-hidden="true" /> Download template
+          </button>
+        </div>
+        <label className="file-dropzone">
+          <FileSpreadsheet size={26} aria-hidden="true" />
+          <div>
+            <strong>Filled-in file (.xlsx)</strong>
+            <span>Click to choose the file. At most 1 MB; checking it writes nothing.</span>
+          </div>
           <input type="file" accept=".xlsx" onChange={choose} disabled={!!busy || asking} />
         </label>
       </div>
-      <div aria-live="polite">{busy && <p className="info">{busy}</p>}</div>
-      {error && <p className="error" role="alert">{error}</p>}
+      <div aria-live="polite">{busy && <p className="alert-banner info">{busy}</p>}</div>
+      {error && <p className="alert-banner error" role="alert">{error}</p>}
 
       {result && (
-        <div className="result" role="status">
-          <h2>Imported (batch {result.batch_id}): {file.name}</h2>
+        <div className="panel p2-result" role="status">
+          <h3>Imported (batch {result.batch_id}): {file.name}</h3>
           <ul>
             {Object.entries(result.added).map(([name, n]) => <li key={name}>{SHEET_LABEL[name]}: {n} added</li>)}
           </ul>
@@ -135,8 +146,9 @@ function Import() {
 
       {preview && (
         <>
-          <h2>Preview: {file.name}</h2>
-          <table className="data">
+          <div className="panel">
+          <h3>Preview: {file.name}</h3>
+          <table className="history-table">
             <thead><tr><th scope="col">Sheet</th><th scope="col">New</th><th scope="col">Duplicates</th><th scope="col">Errors</th></tr></thead>
             <tbody>
               {Object.entries(preview.summary).map(([name, c]) => (
@@ -148,31 +160,33 @@ function Import() {
             </tbody>
           </table>
 
+          </div>
+
           {errors > 0 && (
-            <p className="warning" role="alert">
+            <p className="alert-banner warning" role="alert">
               {errors} {errors === 1 ? "row has" : "rows have"} errors. Correct the file and choose it again; nothing can be imported until then.
             </p>
           )}
-          {errors === 0 && fresh === 0 && <p className="info">There is nothing new to import.</p>}
+          {errors === 0 && fresh === 0 && <p className="alert-banner info">There is nothing new to import.</p>}
 
           {preview.can_confirm && !asking && (
-            <div className="actions">
-              <button type="button" className="primary" onClick={() => setAsking(true)}>Import {fresh} new rows</button>
+            <div className="button-row">
+              <button type="button" className="primary-button" onClick={() => setAsking(true)}>Import {fresh} new rows</button>
             </div>
           )}
           {asking && (
-            <div className="confirm" role="group" aria-label="Confirm import">
+            <div className="alert-banner warning confirm" role="group" aria-label="Confirm import">
               <p><strong>Import {fresh} new rows into the database? This can't be undone on the website.</strong></p>
               {/* Cancel is first and focused: a double click or Enter can't confirm by accident */}
-              <div className="actions">
-                <button type="button" autoFocus disabled={!!busy} onClick={() => setAsking(false)}>Cancel</button>
-                <button type="button" className="primary" disabled={!!busy} onClick={confirm}>Confirm import</button>
+              <div className="button-row">
+                <button type="button" className="secondary-btn-sm" autoFocus disabled={!!busy} onClick={() => setAsking(false)}>Cancel</button>
+                <button type="button" className="primary-btn-sm" disabled={!!busy} onClick={confirm}>Confirm import</button>
               </div>
             </div>
           )}
 
-          <p>
-            <label>
+          <p style={{ margin: 0 }}>
+            <label className="check">
               <input type="checkbox" checked={problemsOnly} onChange={(e) => setProblemsOnly(e.target.checked)} />{" "}
               Only show rows with errors
             </label>
@@ -182,7 +196,7 @@ function Import() {
           ))}
         </>
       )}
-    </>
+    </div>
   );
 }
 
