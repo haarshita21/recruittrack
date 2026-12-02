@@ -32,7 +32,7 @@ def run(code, **env):
 POST_AUDIO = BLOCK + """
 import json
 from fastapi.testclient import TestClient
-from backend.app import app
+from backend.main import app
 r = TestClient(app).post("/api/transcribe", content=b"abc",
     headers={"Content-Type": "audio/webm", "X-Debug-Role": "alumni", "X-Debug-User": "2"})
 print(json.dumps([r.status_code, r.json()["detail"], [m for m in ("faster_whisper", "av") if m in sys.modules]]))
@@ -68,7 +68,7 @@ def test_render_config_never_enables_the_debug_login_and_holds_no_secrets():
 CORS = """
 import json
 from fastapi.testclient import TestClient
-from backend.app import app
+from backend.main import app
 def allowed(origin):
     r = TestClient(app).options("/api/experiences/1/status", headers={"Origin": origin,
         "Access-Control-Request-Method": "PATCH", "Access-Control-Request-Headers": "content-type,x-debug-role"})
@@ -101,7 +101,7 @@ def test_mysql_tls_verifies_the_server_and_is_off_by_default():
 
 def test_debug_login_is_refused_on_render_even_with_debug_auth(monkeypatch):
     from fastapi.testclient import TestClient
-    from backend.app import app
+    from backend.main import app
 
     admin = {"X-Debug-Role": "admin", "X-Debug-User": "1"}
     call = lambda: TestClient(app).patch("/api/experiences/999999999/status", headers=admin, json={"status": "wrong"}).status_code

@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-from backend.app import app
+from backend.main import app
 from backend.nlp import tagger
 from backend.routes import experiences, transcribe
 from backend.services import body_limit

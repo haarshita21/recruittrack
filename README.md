@@ -32,18 +32,23 @@ You can also download both files directly from **Admin Panel → Excel Import** 
 
 ## Windows PowerShell Startup Instructions
 
-### 1. Backend (Flask + MySQL)
+### 1. Backend (FastAPI + MySQL + MongoDB)
 
-Ensure MySQL 8.0 is running and `backend/.env` contains your database credentials (`DB_HOST`, `DB_PORT`, `DB_NAME=recruittrack`, `DB_USER`, `DB_PASSWORD`).
+> Merged app (branch `person2-integration`; full instructions follow in step G of `INTEGRATION_PLAN.md`).
+> **Never run `database/schema.sql`**: it is the old schema and starts with `DROP TABLE` on every table.
+
+Ensure MySQL 8.0 and MongoDB are running. One `.env` in the **project root** (copy `.env.example`): `MYSQL_URL`,
+`MONGO_URI`, `MONGO_DB`, `SECRET_KEY`. From the project root:
 
 ```powershell
-cd C:\Users\haars\Desktop\dbms\RecruitTrack\backend
+py -3.12 -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
-python seed_users.py
-python app.py
+uvicorn backend.main:app --port 8000
 ```
 
-The Flask API starts at `http://127.0.0.1:5000`.
+The API starts at `http://127.0.0.1:8000` (interactive docs: `http://127.0.0.1:8000/docs`). Person 1's Flask
+`backend/app.py` is kept in the repo but no longer used.
 
 ### 2. Frontend (React + Vite)
 
@@ -61,4 +66,4 @@ Open the URL printed by Vite (typically `http://localhost:5173`) in Google Chrom
 
 ## Optional: Search API Key
 
-The **Company Explorer → Live Web Intel** feature retrieves recent articles (last 90 days) from live public Google News RSS and Bing News RSS feeds out of the box with no API key required. Optionally, you can add `SERPER_API_KEY=...` to `backend/.env` to also include Serper Google News API results.
+The **Company Explorer → Live Web Intel** feature retrieves recent articles (last 90 days) from live public Google News RSS and Bing News RSS feeds out of the box with no API key required. Optionally, you can add `SERPER_API_KEY=...` to the root `.env` to also include Serper Google News API results.

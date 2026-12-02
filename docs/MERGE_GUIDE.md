@@ -56,7 +56,7 @@ def require_role(*allowed_roles):
 - **`get_current_user` must be one shared function** that `require_role` depends on, not a check written inside
   `require_role`. Tests replace exactly that function (step 5).
 - Read the role from the database, or from a signed token that expires. Never from something the browser can change.
-- Passwords: a salted hash (bcrypt or argon2), never plain text. Login errors must not say which part was wrong.
+- Passwords: a salted hash (bcrypt, argon2, or Werkzeug's scrypt/pbkdf2), never plain text. Login errors must not say which part was wrong.
 - Recommended: send the token as `Authorization: Bearer ...`. My `client.js` then needs one line. With cookies you would
   also need `allow_credentials=True` in CORS and protection against CSRF.
 - Plain `def` endpoints, parameterized SQL only. Secrets only in `.env` (add the name, not the value, to `.env.example`).

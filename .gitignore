@@ -6,3 +6,7 @@ frontend/dist/
 __pycache__/
 *.pyc
 *.sql.bak
+# Person 2 additions
+.pytest_cache/
+frontend/.env
+backups/

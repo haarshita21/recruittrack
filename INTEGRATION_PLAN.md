@@ -70,18 +70,25 @@ Done by the human with the commands from the chat. Result: branch `person2-integ
 
 ### Step A: one backend app
 
-1. Create `backend/main.py` from `backend/app_person2.py` (lifespan, BodyLimitMiddleware, CORS from `CORS_ORIGINS`,
+0. **First**, `.env`: `MYSQL_URL=.../recruittrack_merged`, `MONGO_DB=recruittrack_merged`, and a `SECRET_KEY`
+   (`secrets.token_urlsafe(48)`). Reason (found 2 Dec 2026): the root `.env` still pointed at `recruittrack`; the app's
+   start runs `ensure_indexes()` (changes the MongoDB validator) and step A.3 makes her code read `MYSQL_URL` too, so
+   the step A check would have touched the old databases.
+1. Replace `backend/main.py` (Person 1's file already exists: her routers + `/` + `/api/health`) with one built from `backend/app_person2.py` (lifespan, BodyLimitMiddleware, CORS from `CORS_ORIGINS`,
    the MySQL/Mongo 503 handlers, all my routers) **plus** Person 1's routers: auth, admin, companies, dashboard,
    placements, analytics, company_intel. **Not** her assessments or imports routers, not her `/` and `/api/health`.
-   Put the backend folder on `sys.path` at the top so her imports work. Delete `backend/app_person2.py`.
+   Put the backend folder at the **end** of `sys.path` so her imports work (at the end, so generic names in `backend/`
+   such as `config`, `database`, `tests` can't shadow installed packages). Delete `backend/app_person2.py`.
 2. Change every `backend.app` reference of mine to `backend.main` (`backend/tests/conftest.py`, `test_protection.py`,
-   `test_deploy.py`, `scripts/demo.py`, `scripts/start_demo.ps1`, `CLAUDE.md`). Port 8000 in `start_demo.ps1`, in
-   the Vite proxy default (step E) and in the docs.
+   `test_deploy.py`, `scripts/demo.py`, `scripts/start_demo.ps1`, `CLAUDE.md`). Port 8000 in `start_demo.ps1`,
+   `scripts/demo.py`, `scripts/restore.py` (its "is a backend running?" check looked at ports 5000/5001 only), in the
+   Vite proxy default (step E) and in the docs (`docs/api_contracts.md`, `docs/DEMO_CHECKLIST.md`, `README.md`).
 3. Her `backend/database/connection.py` and `backend/fastapi_auth.py`: load the root `.env`; `get_connection()` takes
    host, port, user, password and database from `MYSQL_URL` (`sqlalchemy.engine.make_url`).
 4. Requirements: root `requirements-prod.txt` gets `mysql-connector-python`, `Flask`, `flask-cors`, `itsdangerous`,
-   `python-multipart`, `openpyxl`, `requests`, `feedparser`, `beautifulsoup4` (her versions). Convert
-   `backend/requirements.txt` to UTF-8 with one line `-r ../requirements.txt` and a comment.
+   `openpyxl`, `requests`, `feedparser`, `beautifulsoup4` (her versions). Convert
+   `backend/requirements.txt` to UTF-8 with one line `-r ../requirements.txt` and a comment. **No `python-multipart`**:
+   only her excluded `routers/imports.py` uses `UploadFile`; my import reads the raw body on purpose.
 5. `.gitignore`: keep hers, add mine (`.pytest_cache/`, `frontend/.env`, `backups/`).
 6. `.env.example`: add `SECRET_KEY=` and `SERPER_API_KEY=` (optional), port and database names as in section 1.
 7. Create `.venv` in this folder (Python 3.12), install `requirements.txt`.
@@ -96,7 +103,7 @@ Done by the human with the commands from the chat. Result: branch `person2-integ
 2. `sql/seed_merged.sql`: the minimum the tests and the demo need, on `recruittrack_merged` only: company 1, drive 1,
    student 1 (ISE, 2026), users 1 = admin, 2 = alumni (`student_id` 1), 3 = student. Password hashes come from step C;
    until then a placeholder that can't log in.
-3. `.env`: `MYSQL_URL=.../recruittrack_merged`, `MONGO_DB=recruittrack_merged`.
+3. `.env`: already switched to `recruittrack_merged` in step A.0; check it is still so.
 4. Load in this order (print the commands; the human may run them): create database → `sql/schema.sql` →
    `sql/person2_tables.sql` → `sql/person2_programs.sql` → `sql/seed_merged.sql`. Error 1419: an administrator sets
    `log_bin_trust_function_creators = ON`.
@@ -105,7 +112,8 @@ Done by the human with the commands from the chat. Result: branch `person2-integ
 ### Step C: Person 1's login for everything
 
 1. Adapt her `backend/auth.py` (`fetch_user_by_id`, token helpers), `backend/routers/auth.py` (login, register, me)
-   and `backend/fastapi_auth.py` to the new `app_users`: map roles as in section 3 so `/api/auth/me` and the login
+   `backend/fastapi_auth.py` (it checks uppercase `"ADMIN"` / `"ACTIVE"`; the new columns are lowercase) and
+   `backend/routers/dashboard.py` (does its own token check with `decode_auth_token` / `fetch_user_by_id`) to the new `app_users`: map roles as in section 3 so `/api/auth/me` and the login
    response keep her JSON shape. Register: a current student → `student`, active; alumni → `alumni`, inactive until an
    admin approves. Nobody can register as admin. The student row uses `first_name / middle_name / last_name` (split
    her single name field: first word = first name, last word = last name, the rest = middle name).

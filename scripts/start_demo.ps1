@@ -3,7 +3,7 @@
 # -Reset      rebuild the demo data first (do this before every demo)
 # -NoBrowser  don't open the browser
 # Stop the demo by closing the two windows it opens. Nothing here touches the development database.
-param([switch]$Reset, [switch]$NoBrowser, [int]$ApiPort = 5000, [int]$WebPort = 5173)
+param([switch]$Reset, [switch]$NoBrowser, [int]$ApiPort = 8000, [int]$WebPort = 5173)
 
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root

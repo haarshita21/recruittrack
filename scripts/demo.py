@@ -287,7 +287,7 @@ def warm(port):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["reset", "check", "queries", "serve", "warm"])
-    ap.add_argument("--port", type=int, default=5000)
+    ap.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
     try:
         if args.command == "reset":
@@ -307,7 +307,7 @@ def main():
         else:
             use_demo_environment()
             import uvicorn
-            uvicorn.run("backend.app:app", host="127.0.0.1", port=args.port)
+            uvicorn.run("backend.main:app", host="127.0.0.1", port=args.port)
     except Refused as exc:
         print("REFUSED:", exc)
         return 2

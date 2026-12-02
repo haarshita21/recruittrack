@@ -5,8 +5,8 @@ from dotenv import load_dotenv
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-# Load the same .env used by the old Flask application.
-load_dotenv(Path(__file__).resolve().parent / ".env")
+# Merged app: one .env in the project root (one folder up from this file).
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 # Reuse existing token verification and MySQL user lookup.
 from auth import decode_auth_token, fetch_user_by_id

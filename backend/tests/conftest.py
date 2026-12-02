@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from backend.app import app
+from backend.main import app
 from backend.database.mongo import get_experiences_collection
 from backend.database.mysql import get_engine
 

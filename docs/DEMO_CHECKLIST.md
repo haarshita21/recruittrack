@@ -23,7 +23,7 @@ Company names are real, everything about them is **invented**: every page shows
 ## 15 minutes before
 
 - [ ] Plug in the charger, disable sleep, turn on "Do not disturb", set the browser zoom for the projector.
-- [ ] Close your development servers (uvicorn and `npm run dev`): the demo needs ports 5000 and 5173.
+- [ ] Close your development servers (uvicorn and `npm run dev`): the demo needs ports 8000 and 5173.
 - [ ] Workbench: **Query > Auto-Commit Transactions ON** (`SELECT @@autocommit;` = 1) and no open transaction.
 - [ ] From the project root:
 
@@ -39,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start_demo.ps1 -Reset
 |---|---|---|
 | `[WARN]` Groq or no internet | Everything except AI suggestions and live speech | Say it needs internet; use **Record a clip** (offline) |
 | `[FAIL]` MySQL or MongoDB | Nothing | Start the service (`services.msc`), run again |
-| "Port 5000 is already in use" | – | Close the other server window |
+| "Port 8000 is already in use" | – | Close the other server window |
 | Microphone blocked | Typing | Allow it at the lock icon in the address bar |
 | Reset hangs or fails | – | Close Workbench tabs with open transactions, run again |
 

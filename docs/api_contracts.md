@@ -1,6 +1,6 @@
 # RecruitTrack API Contracts
 
-Base URL (local): `http://localhost:5000`. Interactive docs: `/docs`.
+Base URL (local): `http://localhost:8000`. Interactive docs: `/docs`.
 Errors always look like `{"detail": "..."}` (422 errors give a list showing which field is wrong).
 
 ## Roles and login (temporary)

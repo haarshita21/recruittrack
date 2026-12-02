@@ -42,14 +42,14 @@ auto-tagged by NLP.
 ## Running things (always from the project root)
 ```
 .venv\Scripts\activate
-uvicorn backend.app:app --reload --port 5000   # starts FastAPI on http://localhost:5000
+uvicorn backend.main:app --reload --port 8000  # merged app (INTEGRATION_PLAN.md): http://localhost:8000
 python -m pytest -q                            # runs backend/tests (pytest.ini sets pythonpath)
 ```
 Frontend (second terminal, backend must be running):
 ```
 cd frontend
 npm install        # once
-npm run dev        # http://localhost:5173 (Vite proxies /api to :5000)
+npm run dev        # http://localhost:5173 (Vite proxies /api to :8000 from step E on)
 npm test           # Vitest (API client tests)
 npm run build      # production build into frontend/dist
 ```
@@ -61,8 +61,8 @@ python scripts\restore.py latest --check  # can it be restored? changes nothing
 python scripts\restore.py latest          # REPLACES the current data; close uvicorn first; asks for confirmation
 ```
 Claude: never run a restore without --check unless I ask for it in that message.
-Health check: `GET http://localhost:5000/api/health` should show mysql ok and mongodb ok.
-Interactive API docs (try every endpoint in the browser): http://localhost:5000/docs
+Health check: `GET http://localhost:8000/api/health` should show mysql ok and mongodb ok.
+Interactive API docs (try every endpoint in the browser): http://localhost:8000/docs
 `.env` holds `MYSQL_URL` (mysql+pymysql://...), `MONGO_URI`, `MONGO_DB=recruittrack`. Never print or commit it.
 
 ## Git
@@ -85,7 +85,7 @@ HTML scraping libraries.
 ## Code conventions
 - Imports use the `backend.` prefix (`from backend.database.mysql import get_engine`).
 - Each feature is a FastAPI `APIRouter` in `backend/routes/`, registered with one `app.include_router(...)`
-  line in `backend/app.py`.
+  line in `backend/main.py` (merged app; `backend/app.py` is Person 1's unused Flask app).
 - Request bodies are Pydantic models. Use plain `def` endpoints (not `async def`), because SQLAlchemy and
   PyMongo here are synchronous. Return errors with `HTTPException(status_code, detail)`.
 - **Always use parameterized SQL** (`text("... WHERE id = :id")`, params dict). Never build SQL with f-strings.

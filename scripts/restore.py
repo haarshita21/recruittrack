@@ -44,7 +44,8 @@ def uninterrupted():
 
 def server_is_running():
     """The app must not write while its data is being replaced."""
-    for port in (5000, 5001):
+    # 8000/8001: the merged FastAPI app; 5000: Person 1's old Flask app or Person 2's archived backend
+    for port in (8000, 8001, 5000):
         try:
             httpx.get(f"http://127.0.0.1:{port}/openapi.json", timeout=2)
             return True
@@ -167,7 +168,7 @@ def restore(stamp, confirmation, db=DB, folder=FOLDER):
     if confirmation != PHRASE:
         raise Refused("not confirmed; nothing was changed.")
     if server_is_running():
-        raise Refused("a backend is running on port 5000 or 5001: close it first.")
+        raise Refused("a backend is running on port 8000, 8001 or 5000: close it first.")
     info, dump, docs, _ = read_backup(stamp, db, folder)
     if not contents(url)[0]:
         recreate(url)  # nothing there to back up; mysqldump needs the (empty) database to exist
