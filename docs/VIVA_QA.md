@@ -123,8 +123,10 @@ consistency by default.
 
 ## Security and privacy
 
-**Where is the login?** A development stand-in with headers, only with `DEBUG_AUTH=1`, refused on Render. Anyone at this laptop can
-be admin. The real login is my teammate's part. **(Update after the merge.)**
+**Where is the login?** My teammate's token login (`/api/auth/login`, hashed passwords, signed token sent as
+`Authorization: Bearer`). My endpoints check it through `require_role(...)` in `backend/services/auth.py`, which reads the
+role and account status from `app_users` on every request (alumni wait for admin approval: 403). My temporary header
+login (`auth_stub.py`, `DEBUG_AUTH`) was deleted after the merge; only the tests still use headers, via an override.
 
 **Is hiding the menu enough?** No. The backend answers 401/403; the page only informs.
 

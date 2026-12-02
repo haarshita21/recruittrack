@@ -3,16 +3,15 @@
 Base URL (local): `http://localhost:8000`. Interactive docs: `/docs`.
 Errors always look like `{"detail": "..."}` (422 errors give a list showing which field is wrong).
 
-## Roles and login (temporary)
+## Roles and login
 
-Until real auth exists, protected endpoints read two headers (only when the server has `DEBUG_AUTH=1`):
+Person 1's token login: `POST /api/auth/login` returns a signed token; protected endpoints read
+`Authorization: Bearer <token>` (`backend/services/auth.py`: `get_current_user`, `require_role(...)`). Role and
+`account_status` are read from `app_users` on every request. Roles: `admin` | `student` | `alumni`.
 
-| Header         | Value                          |
-|----------------|--------------------------------|
-| `X-Debug-Role` | `admin` \| `student` \| `alumni` |
-| `X-Debug-User` | `app_users.user_id` (integer)  |
-
-401 = not logged in (or `DEBUG_AUTH` off). 403 = logged in but the role is not allowed.
+401 = no, wrong or expired token. 403 = logged in but the role is not allowed, or an alumni account still awaiting
+admin approval. (The old `X-Debug-Role` / `X-Debug-User` development headers were removed; only the backend tests
+use them, through an override in `backend/tests/conftest.py`.)
 
 ## 1. Student Experiences
 

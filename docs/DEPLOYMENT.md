@@ -9,6 +9,8 @@ page first. Commands are PowerShell, run from the project root.
 
 ## 0. Know before you start
 
+- **Written before the merge (not updated):** the merged app uses Person 1's token login; `DEBUG_AUTH` and the
+  header login no longer exist, and the database setup is `sql/schema.sql` + `sql/seed_merged.sql`, not `dev_stubs.sql`.
 - **What works in this skeleton:** Home, Student experiences, and the assessment API. **Nobody can submit or
   moderate** until Person 1's real login exists, because `DEBUG_AUTH` must stay off. That is intended.
 - **Never set `DEBUG_AUTH` on Render.** The code also refuses the debug login there (it checks Render's own `RENDER`

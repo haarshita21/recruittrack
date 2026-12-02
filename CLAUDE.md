@@ -9,23 +9,30 @@ One line: a searchable knowledge base of RVCE placement history (company drives,
 patterns, outcomes) plus anonymized, moderator-verified interview experiences (typed or voice),
 auto-tagged by NLP.
 
-## Current status (2 Dec 2026) — read this first
-- **Latest commit:** `main` = `05411ad` "Step 11b: web search for Recruitment Intelligence" (before it: `9bed843`, the 9c fix).
-  Local repo only, no remote, nothing pushed.
-- **Done (manually checked, merged into main):** experiences API + two-database submit (5), sources/verification queue +
-  trigger (6), assessments endpoints (7), Excel import (8), `sp_fallback_companies` (8a), voice: recording + live speech (9, 9a, 9b),
-  AI suggestions (9c), frontend pages (10, 10b Verification Queue, 10c Student Experiences, 10d OA & Assessments),
-  Recruitment Intelligence (11) + web search (11b), backup/restore, demo day setup, deployment preparation (optional, not deployed),
-  documents (merge guide, report drafts, viva sheet). Details per step: "Status" section below.
-- **Tests:** 821 backend passed (2 Whisper tests skipped, opt-in), 175 frontend passed, build ok.
+## Current status (2 Dec 2026, merged repo) — read this first
+- **This folder is the MERGED repo:** Person 1's GitHub repo `haarshita21/recruittrack`, branch `person2-integration`
+  (from `origin/person1-fastapi`). Plan and rules: `INTEGRATION_PLAN.md` (it wins over this file and over
+  `docs/MERGE_GUIDE.md`). There, **the human runs every git command** (no commit/push/merge/rebase/reset by Claude).
+  My pre-merge project stays as an archive in `C:\Users\mbara\Desktop\projects\recruittrack` (own history, `main` = `05411ad`).
+- **Integration steps A–F committed** (latest `67cb1dd` "Step F"), **Step G** (clean-up + hand-over) done, waiting for
+  the human's commit. Result: one FastAPI app `backend/main.py` (port 8000) with both halves; one schema
+  `sql/schema.sql` (report schema + `app_users.account_status`) + `person2_tables.sql` + `person2_programs.sql` +
+  `seed_merged.sql`; databases `recruittrack_merged` (MySQL + MongoDB), demo `recruittrack_merged_demo`; Person 1's
+  token login (`Authorization: Bearer`) for everything via `backend/services/auth.py` (`get_current_user`, `require_role`);
+  one React app (Person 1's shell, my pages in `frontend/src/p2/`, Vite proxy `/api` → 8000).
+  `auth_stub.py`, `devLogin.js` and `DEBUG_AUTH` are deleted; only the tests use X-Debug headers (override in conftest).
+- **Never run `database/schema.sql`** (Person 1's old schema, DROP TABLE on every table). Never load `dev_stubs.sql` or
+  `migrate_*.sql` into the merged databases. Never touch `recruittrack` / `recruittrack_demo` from this folder.
+- **Tests (Step G):** 933 backend passed (2 Whisper tests skipped, opt-in), 180 frontend passed, build ok.
 - **Still pending:**
-  - *Pre-demo checks:* restart the backend (loads the 9c fix); try "Suggest structure (AI)" once for real (the 9c protection
-    for unfinished answers has never had a real Groq call); go through `docs/DEMO_CHECKLIST.md`; Workbench auto-commit ON;
-    change the MySQL password and `MYSQL_URL`; new backup (`scripts\backup.py`) copied to a USB stick.
+  - *Hand-over (human):* push `person2-integration`, open a pull request into `person1-fastapi` (or `main`, as agreed);
+    Person 1 reviews. Nobody pushes to `main` directly.
+  - *Pre-demo checks:* try "Suggest structure (AI)" once for real; go through `docs/DEMO_CHECKLIST.md`; Workbench
+    auto-commit ON; change the MySQL password and `MYSQL_URL`; new backup (`scripts\backup.py`) copied to a USB stick.
   - *Excel import test:* import one file saved by real Excel (so far only openpyxl-written files were tested).
-  - *Demo data:* run `scripts\start_demo.ps1 -Reset` once, so the demo database gets `import_batches`.
-  - *Merge with teammate: ON HOLD.* `docs/MERGE_GUIDE.md` is ready; open questions are in "To ask Person 1"; no shared
-    (private) repo yet. Don't add a remote or push until I say so.
+    Person 1's `sample_imports/*.xlsx` are for her importer (not in the app) and don't fit my template.
+  - *Old docs:* `docs/DEPLOYMENT.md` and the "Status (as of 25 Nov 2026)" section below describe the pre-merge setup
+    (dev_stubs, header login, `recruittrack` databases).
   - *Report (mine):* rewrite `docs/FINAL_REPORT_SECTIONS.md` in my own words and fill the [ADD] places (incl. B.6: were the
     facts in the web-search summaries correct? Not recorded yet).
 
@@ -53,9 +60,9 @@ npm run dev        # http://localhost:5173 (Vite proxies /api to :8000 from step
 npm test           # Vitest (API client tests)
 npm run build      # production build into frontend/dist
 ```
-Backup of the development data (MySQL `recruittrack` + MongoDB `experiences`; never the demo database):
+Backup of the development data (MySQL `recruittrack_merged` + MongoDB `experiences`; never the demo database):
 ```
-python scripts\backup.py                  # writes backups\recruittrack_<date>_<time>_* (git-ignored)
+python scripts\backup.py                  # writes backups\recruittrack_merged_<date>_<time>_* (git-ignored)
 python scripts\backup.py --list
 python scripts\restore.py latest --check  # can it be restored? changes nothing
 python scripts\restore.py latest          # REPLACES the current data; close uvicorn first; asks for confirmation
@@ -63,13 +70,13 @@ python scripts\restore.py latest          # REPLACES the current data; close uvi
 Claude: never run a restore without --check unless I ask for it in that message.
 Health check: `GET http://localhost:8000/api/health` should show mysql ok and mongodb ok.
 Interactive API docs (try every endpoint in the browser): http://localhost:8000/docs
-`.env` holds `MYSQL_URL` (mysql+pymysql://...), `MONGO_URI`, `MONGO_DB=recruittrack`. Never print or commit it.
+Root `.env` holds `MYSQL_URL` (mysql+pymysql://.../recruittrack_merged), `MONGO_URI`, `MONGO_DB=recruittrack_merged`,
+`SECRET_KEY`, `SEED_*_PASSWORD`. Never print or commit it. Full setup (SQL load order): `README.md` "How to run".
 
 ## Git
-- Local repo only (no remote yet). `main` = verified steps; work happens on a branch per step (now `p2/step6`).
-- Commit after each verified step (all tests pass + I've confirmed the manual check). Never commit `.env`:
-  check `git status` before every commit. Keep the Co-Authored-By line on Claude's commits.
-- When Person 1's shared repo exists, add it as a remote then; don't push anywhere before that.
+- Merged repo: remote `origin` = Person 1's GitHub repo; branch `person2-integration`. In this folder the human runs
+  every git command and makes every commit (INTEGRATION_PLAN.md). Never commit `.env`.
+- Hand-over: the human pushes `person2-integration` and opens a pull request; nobody pushes to `main` directly.
 
 ## Stack (actually used in code)
 FastAPI + uvicorn (Pydantic request models, CORSMiddleware), SQLAlchemy Core with `text()` and PyMySQL
@@ -90,9 +97,8 @@ HTML scraping libraries.
   PyMongo here are synchronous. Return errors with `HTTPException(status_code, detail)`.
 - **Always use parameterized SQL** (`text("... WHERE id = :id")`, params dict). Never build SQL with f-strings.
 - Role checks use a dependency named exactly `require_role(...)`, used as
-  `user = Depends(require_role("admin"))`. Until Person 1's real auth exists, it comes from
-  `backend/services/auth_stub.py` (reads the X-Debug-Role and X-Debug-User headers, for development only).
-  When real auth lands, only the import line changes.
+  `user = Depends(require_role("admin"))`, from `backend/services/auth.py` (Person 1's Bearer token; role and
+  account_status read from `app_users`; inactive alumni → 403). The header stub `auth_stub.py` was deleted in Step G.
 - Experience text is stored **only after redaction** (`tag_experience()` → `cleaned_text`).
   Public output shows "ISE student, 2026 batch", never a name.
 
