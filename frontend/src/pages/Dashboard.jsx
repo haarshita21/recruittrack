@@ -185,7 +185,8 @@ function Dashboard({ user, dataVersion, onNavigate }) {
         </div>
 
         <div className="dash-hero-content">
-          <h2>Welcome, {user?.name?.split(" ")[0] || "User"}</h2>
+          {/* an admin account has no person behind it ("Placement Administrator"), so no first name */}
+          <h2>Welcome, {user?.is_admin ? "Admin" : user?.name?.split(" ")[0] || "User"}</h2>
         </div>
       </div>
 
@@ -273,7 +274,6 @@ function Dashboard({ user, dataVersion, onNavigate }) {
             <option value="COMPLETED">COMPLETED</option>
             <option value="ONGOING">ONGOING</option>
             <option value="UPCOMING">UPCOMING</option>
-            <option value="CANCELLED">CANCELLED</option>
           </select>
 
           <button type="button" className="secondary-btn" onClick={resetFilters}>

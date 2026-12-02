@@ -1,0 +1,6 @@
+# Development: everything the deployed app needs, plus local speech-to-text and the tests.
+-r requirements-prod.txt
+faster-whisper==1.2.1
+# av 19 removed open(metadata_errors=...), which faster-whisper 1.2.1 still passes; 18.1.1 works
+av<19
+pytest==9.2.0

@@ -1,0 +1,119 @@
+/* Person 2's pages inside Person 1's layout (INTEGRATION_PLAN.md steps E.4 and E2).
+   The pages use HER classes for everything she already has: page-content, panel, panel-heading, dashboard-filters,
+   filter-select, form-field, plain-input, primary-button, secondary-btn(-sm), success/danger-btn-sm, pill-button,
+   verify-badge, topic-pill, count-pill, alert-banner, history-table, experience-card, file-dropzone.
+   This file only adds what she has no class for (bars of the topic chart, the queue's facts, highlighted names, ...).
+   Every rule is scoped under .p2 (the wrapper App.jsx puts around these pages), so nothing here can change her pages.
+   Colours: her variables (--rt-navy, --rt-gold, --rt-sage ...), defined in her index.css. */
+
+/* ---------- page frame ---------- */
+.p2 .p2-intro { max-width: 980px; margin: 0 0 18px; font-size: 13px; }
+.p2 .p2-stack { display: flex; flex-direction: column; gap: 18px; }
+.p2 .p2-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.p2 .panel h3 { font: 800 15px 'Manrope', sans-serif; color: var(--rt-royal, #10294c); margin: 0 0 6px; letter-spacing: -.2px; }
+.p2 .panel-heading h3 { margin: 0 0 5px; }
+.p2 .panel-heading p { font-size: 11px; color: #72869b; }
+.p2 .p2-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+.p2 .p2-toolbar .muted { font-size: 12px; }
+.p2 .muted.small, .p2 .small { font-size: 11px; }
+.p2 .right { text-align: right; margin: 0; }
+.p2 .error { color: #b42332; font-size: 12px; margin: 0; }
+.p2 .alert-banner { margin: 0; }
+.p2 .alert-banner.info { background: var(--rt-navy-soft, #eef2f8); border: 1px solid #d6deec; color: var(--rt-royal, #10294c); }
+.p2 .alert-banner p { margin: 0.25rem 0; }
+.p2 .interim { color: #72869b; font-style: italic; margin: 0; font-size: 12px; }
+.p2 a { color: var(--rt-royal-2, #193d69); text-decoration: underline; overflow-wrap: anywhere; }
+.p2 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- filter bar (her dashboard-filters panel; labels above the selects) ---------- */
+.p2 .p2-filter { display: flex; flex-direction: column; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: .6px;
+  text-transform: uppercase; color: #72869b; }
+.p2 .filter-controls-row { align-items: flex-end; }
+
+/* ---------- forms (her form-field labels, plain-input boxes) ---------- */
+.p2 .form { display: flex; flex-direction: column; gap: 16px; }
+.p2 .form-field { font-size: 11px; font-weight: 700; color: #555a73; }
+.p2 .form-field .muted { font-weight: 400; }
+.p2 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.p2 textarea.plain-input { resize: vertical; line-height: 1.6; font-size: 13px; }
+.p2 .plain-input:focus, .p2 .form-field select:focus, .p2 .form-field textarea:focus { border-color: var(--rt-gold, #d4a843); }
+.p2 .button-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.p2 .button-row .muted { flex-basis: 100%; }
+.p2 .primary-button { align-self: flex-start; }
+.p2 .primary-button:disabled, .p2 .secondary-btn:disabled, .p2 .secondary-btn-sm:disabled,
+.p2 .success-btn-sm:disabled, .p2 .danger-btn-sm:disabled, .p2 .pill-button:disabled { opacity: .5; cursor: not-allowed; }
+.p2 .secondary-btn.recording { border-color: #c43d45; color: #c43d45; background: #ffecee; }
+.p2 fieldset { border: 1px solid #e3e4ef; border-radius: 9px; padding: 10px 14px; margin: 0; }
+.p2 legend { font-size: 11px; font-weight: 700; color: #555a73; padding: 0 4px; }
+.p2 label.check { display: inline-flex; align-items: center; gap: 6px; margin: 4px 16px 4px 0; font-size: 12px; font-weight: 500; color: #383e58; }
+.p2 details > summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--rt-royal-2, #193d69); margin-bottom: 10px; }
+
+/* ---------- badges (her verify-badge; plus the two states she has no colour for) ---------- */
+.p2 .verify-badge { margin-left: 8px; vertical-align: middle; text-transform: capitalize; }
+.p2 .verify-badge.external { background: var(--rt-gold-soft, #fbf4e2); color: var(--rt-gold-deep, #a97e1f); border: 1px solid #edd8a1; text-transform: none; }
+.p2 .verify-badge.unverified, .p2 .verify-badge.corroborated { background: #fff8e6; color: #b47504; }
+.p2 .verify-badge.corroborated { background: #eaf0f7; color: var(--rt-royal-2, #193d69); }
+.p2 .topics-cloud { margin: 10px 0 0; }
+
+/* ---------- experience text, highlighted names ---------- */
+.p2 blockquote { margin: 0 0 12px; padding: 12px 16px; border-left: 3px solid var(--rt-gold, #d4a843); background: #fbfaf6;
+  border-radius: 0 9px 9px 0; font-size: 13px; line-height: 1.65; color: #2b3550; white-space: pre-wrap; }
+.p2 mark { background: #f6dc93; color: #3a2a00; padding: 0 3px; border-radius: 3px; font-weight: 700; }
+.p2 .questions { margin: 0 0 12px; padding-left: 20px; font-size: 12px; color: #383e58; line-height: 1.6; }
+
+/* ---------- Verification Queue item ---------- */
+.p2 .item-number { font-weight: 800; color: var(--rt-gold-deep, #a97e1f); }
+.p2 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 18px; margin: 4px 0 14px;
+  padding: 12px 14px; background: #f8fafc; border: 1px solid #edf1f6; border-radius: 10px; }
+.p2 .facts dt { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #8a98a8; }
+.p2 .facts dd { margin: 3px 0 0; font-size: 12px; color: #142a45; font-weight: 600; }
+.p2 .confirm { margin: 0 0 12px; }
+.p2 .confirm p { margin: 0 0 8px; }
+.p2 .history { margin: 12px 0 0; padding-left: 20px; font-size: 12px; color: #4d5a6e; }
+.p2 .experience-card + .experience-card, .p2 .panel + .panel { margin-top: 0; }
+
+/* ---------- tables (her history-table; tables that wrap long text) ---------- */
+.p2 .history-table th[scope="row"] { background: transparent; color: #30304b; font-size: 12px; font-weight: 700;
+  text-transform: none; letter-spacing: 0; padding: 14px; }
+.p2 .wrap td, .p2 .wrap th { white-space: normal; }
+.p2 .p2-scroll { width: 100%; overflow-x: auto; }
+
+/* ---------- Topic chart: a real table with bars in the cells; both bars use ONE scale ----------
+   Navy and gold: they differ in lightness as well as hue, so they stay apart for colour-blind readers too. */
+.p2 .legend { display: flex; gap: 20px; flex-wrap: wrap; font-size: 12px; color: #4d5a6e; margin: 0 0 10px; }
+.p2 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+.p2 .s1 { background: #12375e; }
+.p2 .s2 { background: #d4a843; }
+.p2 .topic-chart { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.p2 .topic-chart th { width: 11rem; text-align: left; font-size: 12px; font-weight: 700; color: #142a45; padding: 7px 10px 7px 0; }
+.p2 .topic-chart td { padding: 7px 8px; white-space: nowrap; font-size: 12px; }
+.p2 .topic-chart tbody tr { border-bottom: 1px solid #f0f2f6; }
+.p2 .topic-chart tbody tr:hover { background: #fbfaf6; }
+.p2 .bar { display: inline-block; width: calc((100% - 2.5rem) * var(--share)); min-width: 2px; height: 14px; border-radius: 0 4px 4px 0; vertical-align: middle; }
+.p2 .bar-value { margin-left: 6px; font-variant-numeric: tabular-nums; font-weight: 700; color: #142a45; }
+
+/* ---------- Data Import ---------- */
+.p2 .file-dropzone { border-color: #d9c48f; background: #fdfaf2; color: var(--rt-gold-deep, #a97e1f); }
+.p2 .file-dropzone:hover { border-color: var(--rt-gold, #d4a843); background: var(--rt-gold-soft, #fbf4e2); }
+.p2 .import td, .p2 .import tbody th { vertical-align: top; white-space: normal; }
+.p2 .import td:nth-child(2) { min-width: 16rem; }
+.p2 .row-error { background: #fff7f7; }
+.p2 .row-duplicate td { color: #9aa3b0; }
+.p2 .bad { background: #ffecee; outline: 2px solid #c43d45; outline-offset: -2px; font-weight: 700; color: #b42332 !important; }
+.p2 .p2-result { border-left: 4px solid var(--rt-sage, #6b9e78); }
+.p2 .p2-result h3 { color: var(--rt-sage-deep, #447250); }
+.p2 .p2-label { margin: 0 0 6px; font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #8a98a8; }
+
+/* ---------- Recruitment Intelligence search results ---------- */
+.p2 .results { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.p2 .results li { border: 1px solid #e3eaf1; border-radius: 11px; padding: 12px 14px; background: #fff; font-size: 12px; }
+.p2 .results li p { margin: 6px 0; }
+
+/* ---------- demo banner: stays visible while scrolling ---------- */
+.p2 .demo-banner { position: sticky; top: 0; z-index: 10; padding: 6px; text-align: center; font-weight: 700;
+  background: var(--rt-gold-soft, #fbf4e2); color: var(--rt-gold-deep, #a97e1f); }
+
+@media (max-width: 900px) { .p2 .p2-grid-2 { grid-template-columns: 1fr; } }
+
+/* Company Brief (Step I): the list of websites under the summary */
+.p2 .brief-sources li { overflow-wrap: anywhere; } /* otherwise her .questions list */

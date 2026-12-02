@@ -1,0 +1,44 @@
+# Ordinary English words that possible_names() doesn't flag when they are capitalised ("Number of Paths with Sum").
+# Only words that are NOT also names: no Will, Grace, Rose, Mark, Joy, Hope, Deep, Harsh, Sunny, Dawn, Art, Grant, Hunter, ...
+# If in doubt, leave a word out: an extra flag costs the admin a glance, a missed name leaks. Singular; a final s is ignored.
+# --- problem titles and computing
+topic island number path sum array string matrix tree node list queue stack graph edge cycle level order traversal root leaf
+depth height width length size range interval window prefix suffix substring subarray subset subsequence sequence palindrome
+anagram character letter word sentence integer digit bit byte value key pair triplet element index position point line square
+rectangle triangle circle grid cell row column table record field file folder page block thread process memory storage cache
+pointer reference object class method function variable constant loop condition statement expression operator operation
+argument parameter input output result error exception bug fix code program software hardware system network server client
+request response message packet port protocol address link website browser database query join index transaction lock schema
+view trigger procedure backup model design pattern architecture interface module component service application project version
+test testing case suite check build deployment release product feature requirement task ticket report document diagram chart
+data information knowledge algorithm complexity time space problem solution approach step rule formula equation proof
+maximum minimum median average mean count total difference product quotient remainder factor multiple prime odd even
+largest smallest longest shortest highest lowest biggest nearest closest first second third last next previous
+making finding counting printing merging sorting searching reversing rotating swapping removing adding deleting inserting
+merge sort search reverse rotate swap remove add delete insert update replace split partition group combine compare match
+climbing jump jumping stair house robber coin change water container rain histogram knapsack bridge tower
+distance minimize maximize balance valid missing duplicate repeated unique common rotten orange
+# --- interviews and college
+topic round rounds interview discussion question answer candidate panel recruiter company team manager role job career
+position offer salary package location relocation background education college university campus department branch semester
+student junior senior classmate friend professor course subject syllabus exam grade percentage cutoff criteria
+eligibility resume profile introduction conversation presentation communication language skill strength weakness experience
+knowledge preparation practice advice tip suggestion feedback result selection rejection shortlist process procedure stage
+phase part section level difficulty easy medium moderate simple difficult tough basic advanced theory practical logical
+reasoning aptitude verbal quantitative technical managerial behavioural coding online offline virtual written assessment
+placement internship training workshop certificate achievement award hobby interest goal plan challenge situation example
+# --- general
+the a an and or but if then than so because although while when where who what which why how this that these those there here
+it its they them their he she his her we our you your my i me someone everyone nobody anyone something everything nothing
+in on at by for from with without about after before during between among under over into onto through across against
+also again already always never often sometimes usually mostly mainly especially only just even still yet too very quite
+overall finally initially later earlier soon today tomorrow yesterday now next meanwhile afterwards however therefore
+day week month year hour minute morning afternoon evening night date
+all any some many much more most few fewer less least several both each every either neither other another same different
+one two three four five six seven eight nine ten hundred thousand zero
+is are was were be been being have has had do does did can could should would might must shall
+ask asked tell told say said give given take taken get got make made go went come came see saw know knew think thought
+explain describe define discuss compare write wrote implement solve design draw read speak talk listen
+good great nice best better bad worse worst new old big small large high low long short fast slow full empty right wrong
+thank thanks please note remember tip hint important useful helpful friendly calm confident nervous honest clear
+people person man woman group family home city town country state world india bengaluru bangalore

@@ -130,7 +130,6 @@ function PlacementHistory({ dataVersion }) {
               <option value="COMPLETED">COMPLETED</option>
               <option value="ONGOING">ONGOING</option>
               <option value="UPCOMING">UPCOMING</option>
-              <option value="CANCELLED">CANCELLED</option>
             </select>
           </div>
         </div>
