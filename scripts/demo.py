@@ -1,13 +1,18 @@
 """
 Demo database and server. Usually started through scripts/start_demo.ps1.
 
-    python scripts/demo.py reset            drop and rebuild recruittrack_demo (MySQL and MongoDB)
+    python scripts/demo.py reset            drop and rebuild recruittrack_merged_demo (MySQL and MongoDB)
     python scripts/demo.py check            is everything ready? (Groq/internet problems only warn)
     python scripts/demo.py queries          print Q1-Q10 and compare with the report
     python scripts/demo.py serve [--port]   run the backend on the demo database
     python scripts/demo.py warm  [--port]   load spaCy and Whisper now, so the first click in the demo is fast
 
-Only the database named recruittrack_demo, on this computer, is ever dropped.
+Only the database named recruittrack_merged_demo, on this computer, is ever dropped. The merged app's development
+databases (recruittrack_merged) and the old pre-merge demo (recruittrack_demo) are never touched.
+
+The demo is built like the merged app (sql/schema.sql + Person 2's tables and programs) and filled with the mid-term
+report's sample data, so Q1-Q10 still give the report's outputs. Login is the real one (Person 1's token login):
+the demo accounts get real password hashes from the SEED_*_PASSWORD values in .env (see DEMO_USERS).
 """
 import argparse
 import io
@@ -27,12 +32,23 @@ from sqlalchemy.engine import make_url
 
 from scripts.demo_data import EXPECTED, MONGO_DOCS
 
-DEMO_DB = "recruittrack_demo"
+DEMO_DB = "recruittrack_merged_demo"
 LOCAL = {"localhost", "127.0.0.1", "::1"}
 # Always exists. SQLAlchemy ignores set(database=None), so that would need the development database to exist.
 NO_DB = "information_schema"
 # test_... databases are created and removed by backend/tests/test_demo.py
-MAY_BE_DROPPED = re.compile(r"recruittrack_(demo|test_[0-9a-f]{8}_demo)")
+MAY_BE_DROPPED = re.compile(r"recruittrack_(merged_demo|test_[0-9a-f]{8}_demo)")
+
+# The demo accounts. Users 1-3 come from the report's sample data (the report's hashes are fake and can't log in),
+# user 4 is added here: the report has no account with role student, and the demo must show "a student can't submit".
+# Passwords: the same .env values that backend/seed_users.py uses for the development accounts. Never printed.
+DEMO_USERS = [
+    (1, "admin@recruittrack.test", "admin", "SEED_ADMIN_PASSWORD"),
+    (2, "ananya@recruittrack.test", "alumni", "SEED_ALUMNI_PASSWORD"),
+    (3, "divya@recruittrack.test", "alumni", "SEED_ALUMNI_PASSWORD"),
+    (4, "student@recruittrack.test", "student", "SEED_STUDENT_PASSWORD"),
+]
+MIN_PASSWORD = 8
 
 
 class Refused(Exception):
@@ -63,8 +79,8 @@ def use_demo_environment():
         "MYSQL_URL": url.set(database=db).render_as_string(hide_password=False),
         "MONGO_URI": mongo, "MONGO_DB": db, "MYSQL_TLS": "",
         "STT_BACKEND": "local",  # recorded audio stays on this laptop
-        "DEBUG_AUTH": "1",
     })
+    os.environ.pop("DEBUG_AUTH", None)  # real login only (the debug login is not used by the merged app)
     if whisper_cached():
         os.environ["HF_HUB_OFFLINE"] = "1"  # use the downloaded model without asking the internet
 
@@ -121,14 +137,45 @@ def sql_file(name):
     return split_sql((ROOT / name).read_text(encoding="utf-8"))
 
 
+# ---------------------------------------------------------------- demo accounts
+
+def demo_passwords():
+    """{user_id: password} from .env (or the environment). Refused before anything is dropped if one is missing."""
+    env = {**dotenv_values(ROOT / ".env"), **os.environ}
+    out = {}
+    for user_id, _, _, variable in DEMO_USERS:
+        value = env.get(variable) or ""
+        if len(value) < MIN_PASSWORD:
+            raise Refused(f"{variable} is missing in .env or shorter than {MIN_PASSWORD} characters.")
+        out[user_id] = value
+    return out
+
+
+def set_demo_accounts(conn, passwords):
+    """Real hashes for the report's three accounts + the student account. Same hashing as Person 1's login."""
+    from werkzeug.security import generate_password_hash  # what backend/auth.py hash_password() uses
+    for user_id, email, role, _ in DEMO_USERS:
+        row = conn.exec_driver_sql("SELECT email, role FROM app_users WHERE user_id = %s", (user_id,)).first()
+        if row is None:
+            conn.exec_driver_sql(
+                "INSERT INTO app_users (user_id, email, password_hash, role, account_status) VALUES (%s, %s, '', %s, 'active')",
+                (user_id, email, role))
+        elif tuple(row) != (email, role):
+            raise Refused(f"demo user {user_id} is not {email} ({role}) in the report's data.")
+        conn.exec_driver_sql("UPDATE app_users SET password_hash = %s WHERE user_id = %s",
+                             (generate_password_hash(passwords[user_id], method="pbkdf2:sha256"), user_id))
+
+
 # ---------------------------------------------------------------- reset
 
 def reset(db=DEMO_DB):
     from pymongo import MongoClient
 
     url, mongo, db = settings(db)
+    passwords = demo_passwords()
     kind = lambda s: s.split(None, 1)[0].upper()
-    tables = [s for s in sql_file("sql/dev_stubs.sql") if kind(s) == "CREATE"]  # tables only, not its seed
+    tables = sql_file("sql/schema.sql")  # the merged schema (report tables + app_users.account_status); no data
+    assert all(kind(s) == "CREATE" for s in tables), "sql/schema.sql must only create tables"
     data = [s for s in sql_file("docs/recruittrack_schema_and_data.sql") if kind(s) == "INSERT"]  # the report's data
 
     server = create_engine(url.set(database=NO_DB), isolation_level="AUTOCOMMIT")
@@ -140,6 +187,7 @@ def reset(db=DEMO_DB):
     with engine.begin() as c:
         for s in tables + sql_file("sql/person2_tables.sql") + sql_file("sql/person2_programs.sql") + data:
             c.exec_driver_sql(s.replace("%", "%%") if "%" in s else s)
+        set_demo_accounts(c, passwords)
     engine.dispose()
     server.dispose()
 
@@ -226,6 +274,16 @@ def check():
         e.dispose()
         return n == 3
 
+    def logins():
+        from werkzeug.security import check_password_hash
+        passwords = demo_passwords()
+        e = create_engine(url.set(database=db))
+        with e.connect() as c:
+            users = {r[0]: r[1:] for r in c.exec_driver_sql("SELECT user_id, password_hash, account_status FROM app_users")}
+        e.dispose()
+        return all(uid in users and users[uid][1] == "active" and check_password_hash(users[uid][0], passwords[uid])
+                   for uid in passwords)
+
     both = test("MySQL is running", mysql_ready, "start the MySQL service")
     both &= test("MongoDB is running", mongo_ready, "start the MongoDB service")
     if both and test("Demo database has the trigger, view and procedure", programs, "run: start_demo.ps1 -Reset"):
@@ -236,6 +294,8 @@ def check():
                  else f"{', '.join(changed)} differ from the report", "normal after demo submissions; -Reset restores them")
         except Exception as exc:
             line("FAIL", "Q1-Q10 could not run", type(exc).__name__)
+        test("Demo accounts can log in with the SEED_*_PASSWORD values of .env", logins,
+             "run: start_demo.ps1 -Reset (after changing a password in .env)")
     test("spaCy model is installed", lambda: __import__("en_core_web_sm") is not None, "pip install -r requirements.txt")
     test("Whisper model is downloaded (works offline)", whisper_cached, "transcribe one recording while online")
     test("Frontend packages are installed", lambda: (ROOT / "frontend/node_modules/vite").exists(), "cd frontend; npm install")
@@ -273,7 +333,12 @@ def warm(port):
     if not demo_server_running(port):
         print(f"The backend on port {port} is not running on the demo database.")
         return 1
-    admin = {"X-Debug-Role": "admin", "X-Debug-User": "1"}
+    login = httpx.post(f"{base}/api/auth/login", timeout=30,
+                       json={"email": DEMO_USERS[0][1], "password": demo_passwords()[DEMO_USERS[0][0]]})
+    if login.status_code != 200:
+        print(f"Admin login failed: HTTP {login.status_code} (run with -Reset after changing a password in .env)")
+        return 1
+    admin = {"Authorization": "Bearer " + login.json()["token"]}
     r = httpx.get(f"{base}/api/experiences/pending", headers=admin, timeout=120)
     print("spaCy ready" if r.status_code == 200 else f"spaCy: HTTP {r.status_code}")
     buf = io.BytesIO()

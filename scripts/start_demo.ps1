@@ -1,8 +1,9 @@
-# Starts the demo: backend + frontend on the separate database recruittrack_demo.
+# Starts the demo: the merged app (backend.main:app on port 8000 + website) on the separate databases
+# recruittrack_merged_demo (MySQL + MongoDB). Log in with the demo accounts (docs/DEMO_CHECKLIST.md).
 #   powershell -ExecutionPolicy Bypass -File scripts\start_demo.ps1 -Reset
 # -Reset      rebuild the demo data first (do this before every demo)
 # -NoBrowser  don't open the browser
-# Stop the demo by closing the two windows it opens. Nothing here touches the development database.
+# Stop the demo by closing the two windows it opens. Nothing here touches recruittrack_merged or recruittrack_demo.
 param([switch]$Reset, [switch]$NoBrowser, [int]$ApiPort = 8000, [int]$WebPort = 5173)
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -32,7 +33,7 @@ Start-Process powershell -WorkingDirectory $root -ArgumentList "-NoExit", "-Exec
     "`$Host.UI.RawUI.WindowTitle = 'DEMO backend'; & '$python' '$demo' serve --port $ApiPort"
 
 Start-Process powershell -WorkingDirectory (Join-Path $root "frontend") -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command",
-    "`$Host.UI.RawUI.WindowTitle = 'DEMO website'; `$env:VITE_DEMO = '1'; `$env:API_PORT = '$ApiPort'; npm.cmd run dev -- --port $WebPort --strictPort"
+    "`$Host.UI.RawUI.WindowTitle = 'DEMO website'; `$env:API_PORT = '$ApiPort'; npm.cmd run dev -- --port $WebPort --strictPort"
 
 function Wait-Url($url, $seconds) {
     for ($i = 0; $i -lt $seconds * 2; $i++) {

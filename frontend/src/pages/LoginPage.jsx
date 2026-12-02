@@ -10,34 +10,28 @@ import {
   UserPlus,
 } from "lucide-react";
 import { loginUser, registerUser } from "../api";
+import useDemoFlag from "../p2/useDemoFlag";
 
+// Quick-fill chips fill the EMAIL only. Passwords are never written in the code (shared repo): they are in the
+// root .env (SEED_ADMIN_PASSWORD, SEED_ALUMNI_PASSWORD, SEED_STUDENT_PASSWORD) and the user types them.
+// Development accounts: sql/seed_merged.sql + backend/seed_users.py. Demo accounts: scripts/demo.py (DEMO_USERS).
+const DEV_ACCOUNTS = [
+  { label: "Admin", email: "admin1@recruittrack.test" },
+  { label: "Alumni", email: "alumni1@recruittrack.test" },
+  { label: "Student", email: "student1@recruittrack.test" },
+];
 const DEMO_ACCOUNTS = [
-  {
-    label: "Admin",
-    email: "admin@recruittrack.rvce.edu.in",
-    password: "Admin@123",
-  },
-  {
-    label: "Student",
-    email: "aditya.cs22@rvce.edu.in",
-    password: "Student@123",
-  },
-  {
-    label: "Alumni (Approved)",
-    email: "rahul.cs21@rvce.edu.in",
-    password: "Alumni@123",
-  },
-  {
-    label: "Alumni (Pending)",
-    email: "ananya.cs21@rvce.edu.in",
-    password: "Alumni@123",
-  },
+  { label: "Admin", email: "admin@recruittrack.test" },
+  { label: "Alumni (Ananya)", email: "ananya@recruittrack.test" },
+  { label: "Alumni (Divya)", email: "divya@recruittrack.test" },
+  { label: "Student", email: "student@recruittrack.test" },
 ];
 
 function LoginPage({ onAuthSuccess }) {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const quickAccounts = useDemoFlag() ? DEMO_ACCOUNTS : DEV_ACCOUNTS;
 
   const [name, setName] = useState("");
   const [branch, setBranch] = useState("Computer Science and Engineering");
@@ -51,7 +45,7 @@ function LoginPage({ onAuthSuccess }) {
     setMode("login");
     setError("");
     setEmail(acc.email);
-    setPassword(acc.password);
+    setPassword(""); // typed by the user
   };
 
   const handleSubmit = async (e) => {
@@ -223,7 +217,7 @@ function LoginPage({ onAuthSuccess }) {
             {mode === "login" && (
               <div className="quick-fill-box">
                 <div className="quick-fill-grid">
-                  {DEMO_ACCOUNTS.map((acc) => (
+                  {quickAccounts.map((acc) => (
                     <button
                       type="button"
                       key={acc.email}

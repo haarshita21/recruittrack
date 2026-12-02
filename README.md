@@ -8,12 +8,14 @@ A full-stack DBMS placement intelligence platform built with **React + Vite + Ch
 
 > Passwords are stored using secure PBKDF2-SHA256 hashes in MySQL (`app_users`) and are never hardcoded into the frontend.
 
-| Role | Email | Password | Capabilities |
+| Role | Email (development, `sql/seed_merged.sql`) | Email (demo, `scripts/demo.py`) | Password |
 | :--- | :--- | :--- | :--- |
-| **Administrator** | `admin@recruittrack.rvce.edu.in` | `Admin@123` | Upload Excel files, manage companies/drives, approve alumni accounts, approve/reject testimonies |
-| **Current Student** | `aditya.cs22@rvce.edu.in` | `Student@123` | View dashboard, companies, placement history, assessments, analytics, and **approved** testimonies (read-only) |
-| **Approved Alumnus** | `rahul.cs21@rvce.edu.in` | `Alumni@123` | View all information and submit **voice-transcribed or typed testimonies** |
-| **Pending Alumnus** *(optional approval demo)* | `ananya.cs21@rvce.edu.in` | `Alumni@123` | Starts `INACTIVE` (pending admin approval); testimony submission unlocks after Admin approves in Admin Panel |
+| **Administrator** | `admin1@recruittrack.test` | `admin@recruittrack.test` | `SEED_ADMIN_PASSWORD` in the root `.env` |
+| **Alumnus** | `alumni1@recruittrack.test` | `ananya@recruittrack.test`, `divya@recruittrack.test` | `SEED_ALUMNI_PASSWORD` |
+| **Current Student** | `student1@recruittrack.test` | `student@recruittrack.test` | `SEED_STUDENT_PASSWORD` |
+
+Passwords are never written in the repository. Development hashes: `python backend\seed_users.py`; demo hashes:
+`scripts\start_demo.ps1 -Reset`. The login page's quick-fill buttons fill the email only.
 
 You can also register a new Alumni account directly from the **Register Alumni / Student** tab on the login screen.
 

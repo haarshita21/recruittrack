@@ -161,3 +161,40 @@ describe("expired login", () => {
     expect(getStoredToken()).toBe("");
   });
 });
+
+describe("demo banner", () => {
+  const BANNER = "Demo data: synthetic, for illustration only";
+  it("shows on the login page and inside the app when the backend runs on the demo databases", async () => {
+    fakeBackend(null, { "/api/health": [200, { healthy: true, demo: true }] });
+    render(<MemoryRouter><App /></MemoryRouter>);
+    expect(await screen.findByText(BANNER)).toBeTruthy();
+    cleanup();
+    await openAs("student", { "/api/health": [200, { healthy: true, demo: true }] });
+    expect(await screen.findByText(BANNER)).toBeTruthy();
+  });
+  it("is absent on the development databases", async () => {
+    await openAs("admin", { "/api/health": [200, { healthy: true, demo: false }] });
+    await act(async () => {});
+    expect(screen.queryByText(BANNER)).toBeNull();
+  });
+});
+
+describe("login quick-fill chips", () => {
+  const fields = () => [document.querySelector('input[type="email"]'), document.querySelector('input[type="password"]')];
+  it("fill the development email only, never a password", async () => {
+    fakeBackend(null, { "/api/health": [200, { healthy: true, demo: false }] });
+    render(<MemoryRouter><App /></MemoryRouter>);
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Admin" })));
+    const [email, password] = fields();
+    expect(email.value).toBe("admin1@recruittrack.test");
+    expect(password.value).toBe("");
+  });
+  it("show the demo accounts on the demo databases", async () => {
+    fakeBackend(null, { "/api/health": [200, { healthy: true, demo: true }] });
+    render(<MemoryRouter><App /></MemoryRouter>);
+    await screen.findByText("Demo data: synthetic, for illustration only"); // health answered
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Alumni (Ananya)" })));
+    expect(fields()[0].value).toBe("ananya@recruittrack.test");
+    expect(fields()[1].value).toBe("");
+  });
+});

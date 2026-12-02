@@ -1,4 +1,4 @@
-USE recruittrack_demo;
+USE recruittrack_merged_demo;
 
 -- Demo day, for MySQL Workbench (Auto-Commit ON). Run one block at a time (Ctrl+Enter).
 -- Everything that changes data is rolled back, so it can be run again.

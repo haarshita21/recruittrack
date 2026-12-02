@@ -1,15 +1,17 @@
 """
-Back up the DEVELOPMENT data (database "recruittrack" in MySQL, collection "experiences" in MongoDB).
+Back up the DEVELOPMENT data of the merged app (database "recruittrack_merged" in MySQL, collection "experiences" in
+the MongoDB database of the same name).
 
     python scripts/backup.py           write a new backup into backups/ (git-ignored)
     python scripts/backup.py --list    show the backups
 
 One backup = three files with the same date in their names:
-    recruittrack_2026-12-01_143000_mysql.sql           mysqldump: tables, data, trigger, view, procedure
-    recruittrack_2026-12-01_143000_experiences.jsonl   one MongoDB document per line (like mongoexport)
-    recruittrack_2026-12-01_143000_info.json           row counts and checksums, checked by restore.py
+    recruittrack_merged_2026-12-01_143000_mysql.sql           mysqldump: tables, data, trigger, view, procedure
+    recruittrack_merged_2026-12-01_143000_experiences.jsonl   one MongoDB document per line (like mongoexport)
+    recruittrack_merged_2026-12-01_143000_info.json           row counts and checksums, checked by restore.py
 
-The demo database is never read or written here.
+Never the demo databases (recruittrack_merged_demo is rebuilt by scripts/demo.py reset), and no longer the old
+pre-merge "recruittrack" (its backups stay in backups/ but are not restored into the merged database).
 """
 import hashlib
 import json
@@ -30,11 +32,11 @@ from pymongo import MongoClient
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 
-DB = "recruittrack"
+DB = "recruittrack_merged"
 COLLECTION = "experiences"
 FOLDER = ROOT / "backups"
 # ..._test_xxxxxxxx_bak databases are created and removed by backend/tests/test_backup.py
-ALLOWED = re.compile(r"recruittrack(_test_[0-9a-f]{8}_bak)?")
+ALLOWED = re.compile(r"recruittrack_(merged|test_[0-9a-f]{8}_bak)")
 LOCAL = {"localhost", "127.0.0.1", "::1"}
 CANONICAL = json_util.CANONICAL_JSON_OPTIONS  # keeps exact types (dates, int/long), so a restore is identical
 
@@ -91,7 +93,7 @@ def count_rows(url):
 
 
 def backup(db=DB, folder=FOLDER, note=""):
-    """Returns the stamp, e.g. recruittrack_2026-12-01_143000. A failed backup leaves no files."""
+    """Returns the stamp, e.g. recruittrack_merged_2026-12-01_143000. A failed backup leaves no files."""
     url, mongo = connections(db)
     folder.mkdir(parents=True, exist_ok=True)
     stamp = f"{db}_{datetime.now():%Y-%m-%d_%H%M%S}{note}"
@@ -127,8 +129,11 @@ def backup(db=DB, folder=FOLDER, note=""):
     return stamp, unmatched
 
 
-def stamps(folder=FOLDER):
-    return sorted(p.name[: -len("_info.json")] for p in folder.glob("*_info.json")) if folder.exists() else []
+def stamps(folder=FOLDER, db=DB):
+    """Backups of db only: an old "recruittrack_2026-..." backup is not one of "recruittrack_merged"."""
+    own = re.compile(re.escape(db) + r"_\d{4}-\d\d-\d\d_\d{6}")
+    names = (p.name[: -len("_info.json")] for p in folder.glob("*_info.json")) if folder.exists() else []
+    return sorted(n for n in names if own.match(n))
 
 
 def main():

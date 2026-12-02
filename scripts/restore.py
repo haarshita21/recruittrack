@@ -1,14 +1,14 @@
 """
-Restore the DEVELOPMENT data from a backup made by scripts/backup.py. REPLACES the current "recruittrack" data.
+Restore the DEVELOPMENT data from a backup made by scripts/backup.py. REPLACES the current "recruittrack_merged" data.
 
     python scripts/restore.py latest
-    python scripts/restore.py recruittrack_2026-12-01_143000
+    python scripts/restore.py recruittrack_merged_2026-12-01_143000
     python scripts/restore.py latest --check      only check that the backup can be restored; changes nothing
 
 Before anything is replaced: checksums are compared, the dump is test-loaded into a scratch database, and the
 current data is backed up (name ends in _before_restore). It shows what would change, and you must type
 REPLACE MY DATA exactly; anything else, or Ctrl+C, changes nothing.
-The demo database is never read or written here.
+The demo databases are never read or written here (recruittrack_merged_demo is rebuilt by scripts/demo.py reset).
 """
 import json
 import signal
@@ -205,9 +205,9 @@ def _replace(url, mongo, db, info, dump, docs, before):
 
 def main(argv, db=DB, folder=FOLDER, ask=input):
     args = [a for a in argv if not a.startswith("--")]
-    known = [s for s in stamps(folder) if "_before_restore" not in s]
+    known = [s for s in stamps(folder, db) if "_before_restore" not in s]
     if len(args) != 1:
-        print(__doc__, "\nBackups:", *(stamps(folder) or ["none"]), sep="\n  ")
+        print(__doc__, "\nBackups:", *(stamps(folder, db) or ["none"]), sep="\n  ")
         return 2
     stamp = (known[-1] if known else None) if args[0] == "latest" else args[0]
     if stamp is None:

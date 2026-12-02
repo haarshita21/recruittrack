@@ -190,7 +190,8 @@ def test_a_failed_backup_leaves_no_files(db, tmp_path, monkeypatch):
 
 # --- safety: no connection may be opened in these tests ----------------------------
 
-FORBIDDEN = ["recruittrack_demo", "recruittrack_test_00000000_demo", "mysql", "", "recruittrack2", "recruittrack`; DROP DATABASE x"]
+FORBIDDEN = ["recruittrack_demo", "recruittrack_merged_demo", "recruittrack", "recruittrack_test_00000000_demo", "mysql", "",
+             "recruittrack_merged2", "recruittrack_merged`; DROP DATABASE x"]
 
 
 @pytest.fixture
@@ -220,6 +221,18 @@ def test_other_computers_are_refused(monkeypatch, no_connections, tmp_path, var,
     monkeypatch.setenv(var, value)
     with pytest.raises(bk.Refused):
         bk.backup(bk.DB, tmp_path)
+
+
+def test_the_development_database_is_the_merged_one():
+    assert bk.DB == "recruittrack_merged"
+
+
+def test_latest_ignores_backups_of_other_databases(tmp_path):
+    for name in ("recruittrack_2026-12-01_143000", "recruittrack_merged_demo_2026-12-01_143000",
+                 "recruittrack_merged_2026-11-30_120000", "recruittrack_merged_2026-11-30_120000_before_restore"):
+        (tmp_path / f"{name}_info.json").write_text("{}")
+    assert bk.stamps(tmp_path) == ["recruittrack_merged_2026-11-30_120000",
+                                   "recruittrack_merged_2026-11-30_120000_before_restore"]
 
 
 def test_backups_folder_is_git_ignored():

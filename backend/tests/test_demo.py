@@ -1,5 +1,6 @@
 """
-Demo scripts. Uses its own throwaway databases (recruittrack_test_xxxxxxxx_demo), never recruittrack_demo itself.
+Demo scripts. Uses its own throwaway databases (recruittrack_test_xxxxxxxx_demo), never recruittrack_merged_demo itself.
+The demo passwords here are made up for the tests (TEST_PASSWORDS), not the ones in .env.
 """
 import os
 import re
@@ -28,8 +29,20 @@ def drop(db):
     MongoClient(mongo).drop_database(db)
 
 
+TEST_PASSWORDS = {"SEED_ADMIN_PASSWORD": "admin-test-pw-1", "SEED_ALUMNI_PASSWORD": "alumni-test-pw-2",
+                  "SEED_STUDENT_PASSWORD": "student-test-pw-3"}
+
+
 @pytest.fixture(scope="module")
-def demo_db():
+def demo_passwords():
+    with pytest.MonkeyPatch.context() as mp:
+        for name, value in TEST_PASSWORDS.items():
+            mp.setenv(name, value)
+        yield
+
+
+@pytest.fixture(scope="module")
+def demo_db(demo_passwords):
     db = f"recruittrack_test_{uuid.uuid4().hex[:8]}_demo"
     try:
         demo.reset(db)
@@ -48,7 +61,8 @@ def rows(db, sql):
 
 # --- safety ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("db", ["recruittrack", "mysql", "", "recruittrack_demo2", "recruittrack_demo`; DROP DATABASE x", "admin"])
+@pytest.mark.parametrize("db", ["recruittrack", "recruittrack_merged", "recruittrack_demo", "mysql", "",
+                                "recruittrack_merged_demo2", "recruittrack_merged_demo`; DROP DATABASE x", "admin"])
 def test_only_demo_databases_can_be_reset(db, monkeypatch):
     # If the guard ever broke, this test must FAIL, not drop a real database: no connection can be opened here.
     def blocked(*args, **kwargs):
@@ -90,8 +104,38 @@ def test_health_says_whether_this_is_the_demo(client):
     assert client.get("/api/health").json()["demo"] is False
 
 
+def test_the_demo_is_the_merged_demo_pair_and_never_an_old_or_development_database():
+    assert demo.DEMO_DB == "recruittrack_merged_demo"
+    assert demo.settings()[2] == "recruittrack_merged_demo"
+
+
+def test_reset_without_demo_passwords_is_refused_before_anything_is_dropped(monkeypatch):
+    def blocked(*args, **kwargs):
+        raise AssertionError("nothing may be opened without the passwords")
+
+    monkeypatch.setattr(demo, "create_engine", blocked)
+    monkeypatch.setattr(demo, "dotenv_values", lambda *a, **k: {"MYSQL_URL": "mysql+pymysql://u:p@localhost/x"})
+    for name in TEST_PASSWORDS:
+        monkeypatch.setenv(name, "x" * 8)
+    monkeypatch.setenv("SEED_STUDENT_PASSWORD", "short")
+    with pytest.raises(demo.Refused, match="SEED_STUDENT_PASSWORD"):
+        demo.reset("recruittrack_test_00000000_demo")
+
+
+def test_serve_uses_the_real_login_not_the_debug_login(monkeypatch):
+    monkeypatch.setenv("DEBUG_AUTH", "1")
+    monkeypatch.setattr(demo, "whisper_cached", lambda: False)
+    for name in ("MYSQL_URL", "MONGO_URI", "MONGO_DB", "MYSQL_TLS", "STT_BACKEND"):
+        monkeypatch.setenv(name, os.environ.get(name, ""))  # restored after the test
+    monkeypatch.delenv("MONGO_URI")
+    demo.use_demo_environment()
+    assert "DEBUG_AUTH" not in os.environ
+    assert os.environ["MONGO_DB"] == "recruittrack_merged_demo"
+    assert os.environ["MYSQL_URL"].endswith("/recruittrack_merged_demo")
+
+
 @needs_databases
-def test_reset_and_check_work_on_a_laptop_without_the_development_database(monkeypatch, capsys):
+def test_reset_and_check_work_on_a_laptop_without_the_development_database(monkeypatch, capsys, demo_passwords):
     url, _, _ = demo.settings()
     missing = f"recruittrack_missing_{uuid.uuid4().hex[:8]}"
     monkeypatch.setenv("MYSQL_URL", url.set(database=missing).render_as_string(hide_password=False))
@@ -145,12 +189,39 @@ def test_demo_has_the_reports_rows_and_our_programs_and_nothing_else(demo_db):
     counts = {t: rows(demo_db, f"SELECT COUNT(*) FROM {t}")[0][0] for t in (
         "companies", "placement_drives", "assessments", "assessment_topics", "students", "applications",
         "app_users", "sources", "student_experiences", "moderation_log")}
-    assert list(counts.values()) == [4, 5, 9, 15, 5, 8, 3, 4, 4, 0]
+    assert list(counts.values()) == [4, 5, 9, 15, 5, 8, 4, 4, 4, 0]  # app_users: the report's 3 + the demo student
     assert rows(demo_db, "SELECT name FROM companies WHERE name IN ('Example Tech', 'Sample Systems')") == []
     assert [r[1] for r in rows(demo_db, "CALL sp_fallback_companies()")] == ["Bosch", "Goldman Sachs", "Infosys"]
     mongo = MongoClient(demo.settings(demo_db)[1])[demo_db]["experiences"]
     assert mongo.count_documents({}) == 4 and "validator" in mongo.options()
     assert mongo.index_information()["uq_experience_id"]["unique"]
+
+
+@needs_databases
+def test_demo_is_built_from_the_merged_schema(demo_db):
+    cols = [r[0] for r in rows(demo_db, "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
+                                        f"WHERE TABLE_SCHEMA = '{demo_db}' AND TABLE_NAME = 'app_users'")]
+    assert "account_status" in cols
+    assert len(rows(demo_db, "SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")) == 11
+
+
+@needs_databases
+def test_demo_accounts_have_real_hashes_for_the_env_passwords(demo_db):
+    from werkzeug.security import check_password_hash
+    users = {r[0]: r[1:] for r in rows(demo_db, "SELECT user_id, email, role, account_status, password_hash FROM app_users")}
+    for user_id, email, role, variable in demo.DEMO_USERS:
+        assert users[user_id][:3] == (email, role, "active")
+        assert check_password_hash(users[user_id][3], TEST_PASSWORDS[variable])
+        assert not check_password_hash(users[user_id][3], "wrong-password")
+    assert sorted(r for _, _, r, _ in demo.DEMO_USERS) == ["admin", "alumni", "alumni", "student"]
+
+
+@needs_databases
+def test_check_says_the_demo_accounts_can_log_in(demo_db, monkeypatch, capsys):
+    monkeypatch.setattr(demo, "DEMO_DB", demo_db)
+    monkeypatch.setattr(demo, "settings", lambda db=demo_db, _s=demo.settings: _s(db))
+    demo.check()
+    assert "[OK  ] Demo accounts can log in" in capsys.readouterr().out
 
 
 @needs_databases
@@ -172,8 +243,8 @@ DAY = (ROOT / "sql/demo_day.sql").read_text(encoding="utf-8")
 
 
 def test_demo_day_uses_the_demo_database_and_the_reports_queries_word_for_word():
-    assert DAY.startswith("USE recruittrack_demo;")
-    assert not re.search(r"USE recruittrack\s*;", DAY)
+    assert DAY.startswith("USE recruittrack_merged_demo;")
+    assert not re.search(r"USE recruittrack(_merged|_demo)?\s*;", DAY)
     statements = demo.split_sql(DAY)
     for name, sql in demo.report_queries().items():
         assert sql in statements, name

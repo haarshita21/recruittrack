@@ -36,6 +36,7 @@ import VerificationQueue from "./p2/pages/VerificationQueue";
 import DataImport from "./p2/pages/DataImport";
 import RecruitmentIntelligence from "./p2/pages/RecruitmentIntelligence";
 import { LOGGED_OUT_EVENT } from "./p2/api/client";
+import DemoBanner from "./p2/components/DemoBanner";
 import "./index.css";
 import "./p2/styles.css"; // every rule scoped under .p2, so it can't change her pages
 
@@ -139,7 +140,12 @@ function App() {
   }
 
   if (!user) {
-    return <LoginPage onAuthSuccess={handleAuthSuccess} />;
+    return (
+      <>
+        <DemoBanner />
+        <LoginPage onAuthSuccess={handleAuthSuccess} />
+      </>
+    );
   }
 
   const exploreNav = [
@@ -281,6 +287,7 @@ function App() {
       </aside>
 
       <main className={`main-area ${sidebarCollapsed ? "expanded" : ""}`}>
+        <DemoBanner />
         <header className="topbar">
           <div className="topbar-left">
             <button

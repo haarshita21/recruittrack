@@ -36,7 +36,9 @@ it was checked. The human runs **every git command** and makes every commit. Nev
 
 - **Never run `database/schema.sql` (Person 1's).** It starts with `DROP TABLE IF EXISTS` on every table.
 - Never load `sql/dev_stubs.sql` or any `sql/migrate_*.sql` into `recruittrack_merged`.
-- Only `recruittrack_merged` (MySQL and MongoDB) may be changed. Never connect to or change `recruittrack` or `recruittrack_demo`.
+- Only `recruittrack_merged` (MySQL and MongoDB) may be changed, plus `recruittrack_merged_demo` (MySQL and MongoDB),
+  and that one only by the demo reset (`scripts/demo.py reset`, Step F; decided 2 Dec 2026). Never connect to or change
+  `recruittrack` or `recruittrack_demo`.
 - Never print or commit `.env` values. New settings: add the **name** to `.env.example`, the value only to `.env`.
 - Parameterized SQL only. Plain `def` endpoints. Never return student names or `student_id` from a public endpoint.
 - Do not delete Person 1's files. Files that are no longer used stay where they are unless a step says otherwise.
