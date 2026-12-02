@@ -1,11 +1,13 @@
 
 import logging
+from datetime import date
 
+import mysql.connector
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from database.connection import get_connection
-from fastapi_auth import require_admin
+from fastapi_auth import require_admin  # = require_role("admin") of backend/services/auth.py (step C)
 
 router = APIRouter(
     prefix="/api/admin",
@@ -27,10 +29,17 @@ class DriveCreate(BaseModel):
     company_id: int
     role: str
     year: int
-    package: float | None = None
-    campus: str = "RVCE"
+    package: float | None = None      # stored in placement_drives.package_lpa (lakh per annum)
+    campus: str = "RVCE"              # her form sends RVCE; stored as one of CAMPUS_VALUES
     eligibility_criteria: str | None = None
     drive_status: str = "UPCOMING"
+    drive_date: date | None = None    # merged schema (recruitment_month is computed from it); her form doesn't send it yet
+
+
+# Merged schema: campus is ENUM('on-campus','off-campus','virtual'). Her form's free text "RVCE" meant a drive held at
+# RVCE, so it becomes on-campus; anything else must already be one of the three.
+CAMPUS_VALUES = ("on-campus", "off-campus", "virtual")
+CAMPUS_ALIASES = {"": "on-campus", "rvce": "on-campus", "on campus": "on-campus", "off campus": "off-campus"}
 
 
 # 1. CREATE COMPANY
@@ -48,6 +57,19 @@ def admin_create_company(
         raise HTTPException(
             status_code=400,
             detail="Company name is required."
+        )
+
+    # companies.name is VARCHAR(100), industry VARCHAR(100), company_website VARCHAR(255): refuse, don't cut off
+    if len(name) > 100 or (industry and len(industry) > 100) or (website and len(website) > 255):
+        raise HTTPException(
+            status_code=400,
+            detail="Name and industry can have at most 100 characters, the website 255."
+        )
+
+    if website and not website.lower().startswith(("http://", "https://")):
+        raise HTTPException(
+            status_code=400,
+            detail="The website must start with http:// or https://."
         )
 
     conn = None
@@ -73,9 +95,9 @@ def admin_create_company(
                 (name, industry, company_website, description)
             VALUES (%s, %s, %s, %s)
         """, (
-            name[:150],
-            industry[:100] if industry else None,
-            website[:255] if website else None,
+            name,
+            industry,
+            website,
             description
         ))
 
@@ -116,32 +138,54 @@ def admin_create_drive(
     admin: dict = Depends(require_admin)
 ):
     role = data.role.strip()
-    campus = (data.campus or "RVCE").strip()
+    campus_text = " ".join((data.campus or "").split()).lower()
+    campus = CAMPUS_ALIASES.get(campus_text, campus_text)
     eligibility = (
         (data.eligibility_criteria or "").strip() or None
     )
     status = (data.drive_status or "UPCOMING").strip().upper()
 
-    if data.company_id <= 0 or not role or data.year <= 0:
+    if data.company_id <= 0 or not role:
         raise HTTPException(
             status_code=400,
             detail="Valid company_id, role, and year are required."
         )
 
-    if status not in (
-        "UPCOMING",
-        "ONGOING",
-        "COMPLETED",
-        "CANCELLED"
-    ):
+    # The table's CHECK (year BETWEEN 2000 AND 2100) would refuse it too, but as a server error; say it clearly
+    if not 2000 <= data.year <= 2100:
         raise HTTPException(
             status_code=400,
-            detail="Invalid drive_status."
+            detail="Year must be between 2000 and 2100."
+        )
+
+    if len(role) > 100 or (eligibility and len(eligibility) > 255):
+        raise HTTPException(
+            status_code=400,
+            detail="Role can have at most 100 characters, eligibility 255."
+        )
+
+    # CANCELLED existed in her old schema only; the merged schema has these three
+    if status not in ("UPCOMING", "ONGOING", "COMPLETED"):
+        raise HTTPException(
+            status_code=400,
+            detail="drive_status must be UPCOMING, ONGOING or COMPLETED."
+        )
+
+    if campus not in CAMPUS_VALUES:
+        raise HTTPException(
+            status_code=400,
+            detail="campus must be on-campus, off-campus or virtual."
         )
 
     package_value = None
 
     if data.package is not None:
+        # package_lpa is DECIMAL(5,2) with CHECK (package_lpa >= 0): 0 to 999.99 LPA
+        if not 0 <= data.package < 1000:
+            raise HTTPException(
+                status_code=400,
+                detail="Package must be between 0 and 999.99 LPA."
+            )
         package_value = round(data.package, 2)
 
     conn = None
@@ -156,21 +200,23 @@ def admin_create_drive(
                 (
                     company_id,
                     year,
+                    drive_date,
                     role,
                     eligibility_criteria,
                     campus,
-                    package,
+                    package_lpa,
                     drive_status
                 )
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         """, (
             data.company_id,
             data.year,
-            role[:150],
+            data.drive_date,
+            role,
             eligibility,
-            campus[:150],
+            campus,
             package_value,
-            status
+            status.lower()
         ))
 
         drive_id = cur.lastrowid
@@ -182,6 +228,26 @@ def admin_create_drive(
 
     except HTTPException:
         raise
+
+    except mysql.connector.IntegrityError as exc:
+        if conn is not None:
+            conn.rollback()
+        # 1062: UNIQUE (company_id, year, role), the duplicate-drive rule of the schema; 1452: no such company
+        if exc.errno == 1062:
+            raise HTTPException(
+                status_code=409,
+                detail="This company already has a drive for this role in this year."
+            )
+        if exc.errno == 1452:
+            raise HTTPException(
+                status_code=404,
+                detail="Company not found."
+            )
+        logger.exception("Failed to create placement drive")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to create placement drive."
+        )
 
     except Exception:
         if conn is not None:

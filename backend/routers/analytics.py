@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Query
 from database.connection import get_connection
+from routers.legacy_values import OUTCOME, drive_status_filter  # merged schema -> her old names/values
 
 router = APIRouter(tags=["Analytics"])
 
@@ -58,7 +59,7 @@ def get_analytics(
     # Drive status filter
     if status.strip() and status != "ALL":
         clauses.append("pd.drive_status = %s")
-        params.append(status.strip())
+        params.append(drive_status_filter(status))
 
     where_sql = (
         "WHERE " + " AND ".join(clauses)
@@ -93,7 +94,7 @@ def get_analytics(
         cur.execute(
             f"""
             SELECT
-                at.topic_name,
+                at.topic AS topic_name,
                 COUNT(*) AS frequency
             FROM assessment_topics at
             JOIN assessments a
@@ -103,7 +104,7 @@ def get_analytics(
             JOIN companies c
                 ON pd.company_id = c.company_id
             {where_sql}
-            GROUP BY at.topic_name
+            GROUP BY at.topic
             ORDER BY frequency DESC
             LIMIT 10
             """,
@@ -134,7 +135,7 @@ def get_analytics(
         cur.execute(
             f"""
             SELECT
-                pd.drive_status,
+                UPPER(pd.drive_status) AS drive_status,
                 COUNT(*) AS count
             FROM placement_drives pd
             JOIN companies c
@@ -150,7 +151,7 @@ def get_analytics(
         cur.execute(
             f"""
             SELECT
-                ap.outcome,
+                {OUTCOME} AS outcome,
                 COUNT(*) AS count
             FROM applications ap
             JOIN placement_drives pd
@@ -158,7 +159,7 @@ def get_analytics(
             JOIN companies c
                 ON pd.company_id = c.company_id
             {where_sql}
-            GROUP BY ap.outcome
+            GROUP BY ap.final_status
             ORDER BY count DESC
             """,
             params
@@ -167,17 +168,17 @@ def get_analytics(
 
         # 6. Package statistics by industry
         pkg_where = (
-            f"{where_sql} AND pd.package IS NOT NULL"
+            f"{where_sql} AND pd.package_lpa IS NOT NULL"
             if where_sql
-            else "WHERE pd.package IS NOT NULL"
+            else "WHERE pd.package_lpa IS NOT NULL"
         )
 
         cur.execute(
             f"""
             SELECT
                 COALESCE(c.industry, 'General') AS industry,
-                ROUND(AVG(pd.package), 2) AS avg_package,
-                MAX(pd.package) AS max_package,
+                ROUND(AVG(pd.package_lpa), 2) AS avg_package,
+                MAX(pd.package_lpa) AS max_package,
                 COUNT(*) AS drive_count
             FROM placement_drives pd
             JOIN companies c
@@ -200,7 +201,7 @@ def get_analytics(
                 s.branch,
                 COUNT(*) AS total_applications,
                 SUM(
-                    CASE WHEN ap.outcome = 'SELECTED'
+                    CASE WHEN ap.final_status = 'selected'
                     THEN 1 ELSE 0 END
                 ) AS selected_count
             FROM applications ap
@@ -226,8 +227,8 @@ def get_analytics(
             SELECT
                 CAST(pd.year AS CHAR) AS year,
                 COUNT(DISTINCT pd.drive_id) AS drives,
-                ROUND(AVG(pd.package), 2) AS avg_package,
-                MAX(pd.package) AS max_package
+                ROUND(AVG(pd.package_lpa), 2) AS avg_package,
+                MAX(pd.package_lpa) AS max_package
             FROM placement_drives pd
             JOIN companies c
                 ON pd.company_id = c.company_id

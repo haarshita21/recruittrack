@@ -64,11 +64,11 @@ def get_company_online_intel(
                 c.company_website,
                 c.description,
                 COUNT(DISTINCT pd.drive_id) AS total_drives,
-                MAX(pd.package) AS highest_package,
+                MAX(pd.package_lpa) AS highest_package,
                 COUNT(DISTINCT a.assessment_id) AS total_assessments,
                 COUNT(
                     DISTINCT CASE
-                        WHEN se.submission_status = 'APPROVED'
+                        WHEN se.moderation_status = 'approved'
                         THEN se.experience_id
                     END
                 ) AS total_experiences

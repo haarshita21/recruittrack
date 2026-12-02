@@ -8,6 +8,7 @@ from decimal import Decimal
 from fastapi import APIRouter, HTTPException, Request
 from database.connection import get_connection
 from auth import decode_auth_token, fetch_user_by_id
+from routers.legacy_values import OUTCOME, drive_status_filter  # merged schema -> her old names/values
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Dashboard"])
@@ -37,7 +38,7 @@ def _build_drive_filters(request: Request, alias="pd", company_alias="c"):
         params.append(industry)
     if status and status != "ALL":
         clauses.append(f"{alias}.drive_status = %s")
-        params.append(status.upper())
+        params.append(drive_status_filter(status))
 
     where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
     return where_sql, params
@@ -77,9 +78,9 @@ def get_dashboard(request: Request):
             SELECT
                 COUNT(DISTINCT pd.company_id) AS filtered_companies,
                 COUNT(pd.drive_id) AS total_drives,
-                ROUND(AVG(pd.package), 2) AS avg_package,
-                MAX(pd.package) AS highest_package,
-                SUM(CASE WHEN pd.drive_status = 'ONGOING' THEN 1 ELSE 0 END) AS ongoing_drives
+                ROUND(AVG(pd.package_lpa), 2) AS avg_package,
+                MAX(pd.package_lpa) AS highest_package,
+                SUM(CASE WHEN pd.drive_status = 'ongoing' THEN 1 ELSE 0 END) AS ongoing_drives
             FROM placement_drives pd
             JOIN companies c ON pd.company_id = c.company_id
             {where_sql}
@@ -117,7 +118,7 @@ def get_dashboard(request: Request):
         total_assessments = cur.fetchone()["total_assessments"]
 
         # Filtered experiences count (approved for public/students, total + pending for admin)
-        exp_extra = "" if is_admin else "se.submission_status = 'APPROVED'"
+        exp_extra = "" if is_admin else "se.moderation_status = 'approved'"
         if where_sql and exp_extra:
             exp_where = f"{where_sql} AND {exp_extra}"
         elif exp_extra:
@@ -129,7 +130,7 @@ def get_dashboard(request: Request):
             f"""
             SELECT
                 COUNT(*) AS total_experiences,
-                SUM(CASE WHEN se.submission_status = 'PENDING' THEN 1 ELSE 0 END) AS pending_experiences
+                SUM(CASE WHEN se.moderation_status = 'pending' THEN 1 ELSE 0 END) AS pending_experiences
             FROM student_experiences se
             JOIN placement_drives pd ON se.drive_id = pd.drive_id
             JOIN companies c ON pd.company_id = c.company_id
@@ -144,10 +145,10 @@ def get_dashboard(request: Request):
             f"""
             SELECT
                 COUNT(*) AS total_applications,
-                SUM(CASE WHEN ap.outcome = 'SELECTED' THEN 1 ELSE 0 END) AS selected_count,
-                SUM(CASE WHEN ap.outcome = 'REJECTED' THEN 1 ELSE 0 END) AS rejected_count,
-                SUM(CASE WHEN ap.outcome = 'IN_PROGRESS' THEN 1 ELSE 0 END) AS in_progress_count,
-                SUM(CASE WHEN ap.outcome = 'WITHDRAWN' THEN 1 ELSE 0 END) AS withdrawn_count
+                SUM(CASE WHEN ap.final_status = 'selected' THEN 1 ELSE 0 END) AS selected_count,
+                SUM(CASE WHEN ap.final_status = 'not_selected' THEN 1 ELSE 0 END) AS rejected_count,
+                SUM(CASE WHEN ap.final_status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress_count,
+                SUM(CASE WHEN ap.final_status = 'withdrawn' THEN 1 ELSE 0 END) AS withdrawn_count
             FROM applications ap
             JOIN placement_drives pd ON ap.drive_id = pd.drive_id
             JOIN companies c ON pd.company_id = c.company_id
@@ -179,8 +180,8 @@ def get_dashboard(request: Request):
             SELECT
                 CAST(pd.year AS CHAR) AS year,
                 COUNT(*) AS drive_count,
-                ROUND(AVG(pd.package), 2) AS avg_package,
-                MAX(pd.package) AS max_package
+                ROUND(AVG(pd.package_lpa), 2) AS avg_package,
+                MAX(pd.package_lpa) AS max_package
             FROM placement_drives pd
             JOIN companies c ON pd.company_id = c.company_id
             {where_sql}
@@ -195,7 +196,7 @@ def get_dashboard(request: Request):
         cur.execute(
             f"""
             SELECT
-                COALESCE(a.difficulty_level, 'MIXED') AS difficulty,
+                COALESCE(UPPER(a.difficulty_level), 'NOT SPECIFIED') AS difficulty,
                 COUNT(*) AS count
             FROM assessments a
             JOIN placement_drives pd ON a.drive_id = pd.drive_id
@@ -211,12 +212,12 @@ def get_dashboard(request: Request):
         # Application Outcomes Distribution (Pie chart)
         cur.execute(
             f"""
-            SELECT ap.outcome, COUNT(*) AS count
+            SELECT {OUTCOME} AS outcome, COUNT(*) AS count
             FROM applications ap
             JOIN placement_drives pd ON ap.drive_id = pd.drive_id
             JOIN companies c ON pd.company_id = c.company_id
             {where_sql}
-            GROUP BY ap.outcome
+            GROUP BY ap.final_status
             ORDER BY count DESC
             """,
             params,
@@ -224,18 +225,18 @@ def get_dashboard(request: Request):
         outcome_distribution = [serialize_row(r) for r in cur.fetchall()]
 
         # Top packages offered
-        pkg_where = f"{where_sql} AND pd.package IS NOT NULL" if where_sql else "WHERE pd.package IS NOT NULL"
+        pkg_where = f"{where_sql} AND pd.package_lpa IS NOT NULL" if where_sql else "WHERE pd.package_lpa IS NOT NULL"
         cur.execute(
             f"""
             SELECT
                 c.name AS company_name,
                 pd.role,
                 pd.year,
-                pd.package
+                pd.package_lpa AS package
             FROM placement_drives pd
             JOIN companies c ON pd.company_id = c.company_id
             {pkg_where}
-            ORDER BY pd.package DESC
+            ORDER BY pd.package_lpa DESC
             LIMIT 6
             """,
             params,
@@ -250,8 +251,8 @@ def get_dashboard(request: Request):
                 pd.company_id,
                 pd.year,
                 pd.role,
-                pd.package,
-                pd.drive_status,
+                pd.package_lpa AS package,
+                UPPER(pd.drive_status) AS drive_status,
                 c.name AS company_name,
                 c.industry
             FROM placement_drives pd

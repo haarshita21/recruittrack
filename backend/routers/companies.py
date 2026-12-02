@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from database.connection import get_connection
+from backend.routes.experiences import list_experiences  # Person 2's public list: approved only, text from MongoDB
 
 router = APIRouter(prefix="/api/companies", tags=["Companies"])
 
@@ -62,11 +63,15 @@ def get_companies(
                 c.company_website,
                 c.description,
                 COUNT(DISTINCT pd.drive_id) AS total_drives,
-                MAX(pd.package) AS highest_package,
-                ROUND(AVG(pd.package), 2) AS avg_package,
+                MAX(pd.package_lpa) AS highest_package,
+                -- Not AVG(pd.package_lpa) here: the joins below repeat each drive once per assessment x experience,
+                -- so a drive with more rounds would count more. Average over the company's drives themselves.
+                (SELECT ROUND(AVG(d2.package_lpa), 2)
+                 FROM placement_drives d2
+                 WHERE d2.company_id = c.company_id) AS avg_package,
                 COUNT(DISTINCT a.assessment_id) AS total_assessments,
                 COUNT(DISTINCT CASE
-                    WHEN se.submission_status = 'APPROVED'
+                    WHEN se.moderation_status = 'approved'
                     THEN se.experience_id
                 END) AS total_experiences
             FROM companies c
@@ -132,10 +137,19 @@ def get_company_detail(company_id: int, request: Request):
         cur.execute(
             """
             SELECT
-                pd.*,
+                pd.drive_id,
+                pd.company_id,
+                pd.year,
+                pd.role,
+                pd.drive_date,
+                pd.recruitment_month,
+                pd.package_lpa AS package,
+                pd.eligibility_criteria,
+                pd.campus,
+                UPPER(pd.drive_status) AS drive_status,
                 COUNT(DISTINCT ap.application_id) AS application_count,
                 SUM(
-                    CASE WHEN ap.outcome = 'SELECTED'
+                    CASE WHEN ap.final_status = 'selected'
                     THEN 1 ELSE 0 END
                 ) AS selected_count
             FROM placement_drives pd
@@ -143,7 +157,7 @@ def get_company_detail(company_id: int, request: Request):
                 ON pd.drive_id = ap.drive_id
             WHERE pd.company_id = %s
             GROUP BY pd.drive_id
-            ORDER BY pd.year DESC, pd.package DESC
+            ORDER BY pd.year DESC, pd.package_lpa DESC
             """,
             (company_id,)
         )
@@ -158,7 +172,7 @@ def get_company_detail(company_id: int, request: Request):
                 COUNT(DISTINCT ap.student_id) AS applicants,
                 COUNT(
                     DISTINCT CASE
-                        WHEN ap.outcome = 'SELECTED'
+                        WHEN ap.final_status = 'selected'
                         THEN ap.student_id
                     END
                 ) AS selected
@@ -175,26 +189,25 @@ def get_company_detail(company_id: int, request: Request):
             serialize_row(r) for r in cur.fetchall()
         ]
 
-        # 4. Existing assessment data (read-only)
+        # 4. Assessments, from the view v_assessment_details (sql/person2_programs.sql),
+        # renamed to the names her page reads. Rounds in order.
         cur.execute(
             """
             SELECT
-                a.*,
-                pd.year,
-                pd.role,
-                GROUP_CONCAT(
-                    at.topic_name
-                    ORDER BY at.topic_name
-                    SEPARATOR ' • '
-                ) AS topics
-            FROM assessments a
-            JOIN placement_drives pd
-                ON a.drive_id = pd.drive_id
-            LEFT JOIN assessment_topics at
-                ON a.assessment_id = at.assessment_id
-            WHERE pd.company_id = %s
-            GROUP BY a.assessment_id
-            ORDER BY pd.year DESC
+                assessment_id,
+                drive_id,
+                round_no,
+                type AS assessment_type,
+                duration AS duration_minutes,
+                question_count,
+                UPPER(difficulty_level) AS difficulty_level,
+                platform,
+                year,
+                role,
+                REPLACE(topics, ',', ' • ') AS topics
+            FROM v_assessment_details
+            WHERE company_id = %s
+            ORDER BY year DESC, drive_id DESC, round_no ASC
             """,
             (company_id,)
         )
@@ -202,41 +215,24 @@ def get_company_detail(company_id: int, request: Request):
             serialize_row(r) for r in cur.fetchall()
         ]
 
-        # 5. Only approved experiences are public.
-        # Admin/alumni access needs shared authentication
-        # to be migrated before enabling extra visibility.
-        cur.execute(
-            """
-            SELECT
-                se.experience_id,
-                se.round_name,
-                se.experience_text,
-                se.experience_date,
-                se.submission_status,
-                pd.year,
-                pd.role,
-                s.name AS student_name,
-                s.branch AS student_branch,
-                s.graduation_year,
-                COALESCE(
-                    src.verification_status,
-                    'VERIFIED'
-                ) AS verification_status
-            FROM student_experiences se
-            JOIN placement_drives pd
-                ON se.drive_id = pd.drive_id
-            LEFT JOIN students s
-                ON se.student_id = s.student_id
-            LEFT JOIN sources src
-                ON se.source_id = src.source_id
-            WHERE pd.company_id = %s
-              AND se.submission_status = 'APPROVED'
-            ORDER BY se.experience_id DESC
-            """,
-            (company_id,)
-        )
+        # 5. Experiences: Person 2's public list (INTEGRATION_PLAN.md D.2). Only APPROVED ones, the text from MongoDB
+        # (stored only after redaction), and never a name or student_id: "student_name" carries the same anonymous
+        # label as the Student Experiences page ("ISE student, 2026 batch", "External source", ...).
+        # Newest 100, like that page.
         experiences = [
-            serialize_row(r) for r in cur.fetchall()
+            {
+                "experience_id": item["experience_id"],
+                "round_name": item["round_name"],
+                "experience_text": item["text"],
+                "experience_date": item["experience_date"].isoformat(),
+                "submission_status": "APPROVED",
+                "year": item["year"],
+                "role": item["role"],
+                "student_name": item["contributor"],
+                "verification_status": item["source_verification"].upper(),
+                "topics": item["topics"],
+            }
+            for item in list_experiences(company_id=company_id, drive_id=None, topic=None, limit=100)["items"]
         ]
 
         return {

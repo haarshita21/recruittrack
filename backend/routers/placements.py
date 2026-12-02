@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Query
 from database.connection import get_connection
+from routers.legacy_values import drive_status_filter  # merged schema -> her old names/values
 
 router = APIRouter(tags=["Placement History"])
 
@@ -59,7 +60,7 @@ def get_placement_drives(
     # Drive status filter
     if status.strip() and status != "ALL":
         clauses.append("pd.drive_status = %s")
-        params.append(status.strip())
+        params.append(drive_status_filter(status))
 
     # Search bar
     if search.strip():
@@ -95,8 +96,8 @@ def get_placement_drives(
                 pd.role,
                 pd.eligibility_criteria,
                 pd.campus,
-                pd.package,
-                pd.drive_status,
+                pd.package_lpa AS package,
+                UPPER(pd.drive_status) AS drive_status,
                 c.name AS company_name,
                 c.industry,
                 COUNT(DISTINCT a.assessment_id)
@@ -104,7 +105,7 @@ def get_placement_drives(
                 COUNT(DISTINCT ap.application_id)
                     AS application_count,
                 COUNT(DISTINCT CASE
-                    WHEN ap.outcome = 'SELECTED'
+                    WHEN ap.final_status = 'selected'
                     THEN ap.application_id
                 END) AS selected_count
             FROM placement_drives pd
@@ -118,7 +119,7 @@ def get_placement_drives(
             GROUP BY pd.drive_id
             ORDER BY
                 pd.year DESC,
-                pd.package DESC,
+                pd.package_lpa DESC,
                 pd.drive_id DESC
             """,
             params
@@ -164,7 +165,7 @@ def get_drives_options():
                 c.name AS company_name,
                 pd.role,
                 pd.year,
-                pd.drive_status
+                UPPER(pd.drive_status) AS drive_status
             FROM placement_drives pd
             JOIN companies c
                 ON pd.company_id = c.company_id
