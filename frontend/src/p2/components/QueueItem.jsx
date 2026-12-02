@@ -5,6 +5,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { api } from "../api/client.js";
 import { externalLabel } from "../sources.js";
 import HighlightedText from "./HighlightedText.jsx";
+import { difficultyLabel } from "../difficulty";
 
 const SOURCE_LABEL = { placement_cell: "Placement cell", student: "Student", external: "External" };
 const CONFIRM = {
@@ -110,7 +111,7 @@ export default function QueueItem({ item }) {
         </ul>
       )}
       <div className="topics-cloud">
-        {item.difficulty && <span className="count-pill">Difficulty: {item.difficulty}</span>}
+        {item.difficulty && <span className="count-pill">Difficulty: {difficultyLabel(item.difficulty)}</span>}
         {item.topics.length
           ? item.topics.map((t) => <span key={t} className="topic-pill">{t}</span>)
           : <span className="muted small">Topics: none detected</span>}

@@ -9,7 +9,7 @@ import logging
 import httpx
 import pytest
 
-from conftest import ADMIN, ALUMNI, STUDENT, needs_databases, query
+from conftest import ADMIN, ALUMNI, STUDENT, TEST_COMPANY_ID, needs_databases, query
 from test_intelligence_api import company, totals  # noqa: F401 (fixture)
 
 from backend.services import web_search
@@ -480,10 +480,9 @@ def test_admin_only(client, company, groq, what, body, headers, status):
 @needs_databases
 @pytest.mark.parametrize("what, body", [("search", {}), ("read", {"url": URL1, "token": "x"}), ("summarise", {"text": PAGE})])
 def test_only_companies_from_the_fallback_list(client, groq, submit, approve, what, body):
-    # Make our own approved experience (drive 1), so the test doesn't depend on data already in the database.
+    # Make our own approved experience (the tests' drive), so the test doesn't depend on data already in the database.
     assert approve(submit().json()["experience_id"]).status_code == 200
-    approved = query("SELECT company_id FROM placement_drives WHERE drive_id = 1")
-    for cid in (approved[0][0], 999999999):
+    for cid in (TEST_COMPANY_ID, 999999999):
         r = call(client, what, cid, **body)
         assert r.status_code == 409 and "Reload the page" in r.json()["detail"]
     assert call(client, what, "x", **body).status_code == 422 and groq.sent == []

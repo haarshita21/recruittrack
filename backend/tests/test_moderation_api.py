@@ -4,7 +4,7 @@ Shared setup (client, submit, approve, cleanup) is in conftest.py.
 """
 from sqlalchemy import text
 
-from conftest import ADMIN, ALUMNI, needs_databases, query
+from conftest import ADMIN, ALUMNI, TEST_COMPANY_NAME, TEST_DRIVE_ID, needs_databases, query
 
 from backend.database.mysql import get_engine
 
@@ -127,8 +127,7 @@ def test_queue_item_shows_source_for_judging(client, submit):
 
 
 def test_queue_flags_possible_names_but_not_companies(client, submit):
-    # the company of drive 1, whatever the seed calls it (dev stubs: "Example Tech"; merged seed: the same)
-    company = query("SELECT c.name FROM companies c JOIN placement_drives d USING (company_id) WHERE d.drive_id = 1")[0][0]
+    company = TEST_COMPANY_NAME  # the company of the tests' own drive (conftest.py)
     eid = submit(f"Zubin from {company} asked me about SQL joins.").json()["experience_id"]
     item = next(
         i for i in client.get("/api/experiences/pending", headers=ADMIN).json()["items"]
@@ -182,7 +181,7 @@ def test_history_endpoint_shows_the_trigger_rows(client, submit, approve):
 
 def test_problem_titles_are_not_flagged_as_names_but_question_sentences_are(client, created):
     r = client.post("/api/experiences", headers=ALUMNI, json={
-        "drive_id": 1, "round_name": "Technical 1", "experience_date": "2025-08-19", "experience_text": "I solved two problems.",
+        "drive_id": TEST_DRIVE_ID, "round_name": "Technical 1", "experience_date": "2025-08-19", "experience_text": "I solved two problems.",
         "questions": ["Making The Largest Island", "Number of Paths with Sum", "Kth Smallest Element Wadia", "Zubin asked paging"]})
     eid = r.json()["experience_id"]
     created.append(eid)

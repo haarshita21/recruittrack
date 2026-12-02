@@ -53,7 +53,7 @@ describe("content", () => {
     const card = await screen.findByRole("article", { name: "Example Tech SDE Intern 2026" });
     const rows = [...card.querySelectorAll("tbody tr")].map(cells);
     expect(rows).toEqual([
-      ["1", "Online Test", "90 min", "medium", "HackerRank", "3", "Aptitude, DSA"],
+      ["1", "Online Test", "90 min", "Medium", "HackerRank", "3", "Aptitude, DSA"],
       ["2", "HR Interview", "–", "–", "–", "–", "–"],
     ]);
     expect(screen.getByRole("status").textContent).toMatch(/^4 assessment rounds in 2 drives/);
@@ -62,7 +62,7 @@ describe("content", () => {
   it("shows difficulty and platforms, keeping 'not recorded' and hiding levels with no rounds", async () => {
     open();
     await screen.findByRole("heading", { name: "Difficulty" });
-    expect(tableAfter("Difficulty").map(cells)).toEqual([["medium", "3", "68.3 min", "21.5"], ["not recorded", "1", "30 min", "–"]]);
+    expect(tableAfter("Difficulty").map(cells)).toEqual([["Medium", "3", "68.3 min", "21.5"], ["not recorded", "1", "30 min", "–"]]);
     expect(tableAfter("Platforms").map(cells)).toEqual([["HackerRank", "2", "1"], ["not recorded", "1", "1"]]);
   });
 

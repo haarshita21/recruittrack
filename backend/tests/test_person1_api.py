@@ -4,7 +4,9 @@ reads (frontend/src/pages/*.jsx), translate the new values back to her old ones,
 Each test gets a throwaway company with two drives, three assessment rounds, four applicants (one per final_status),
 and one approved + one pending experience. Everything is deleted afterwards, in both databases.
 """
+import json
 import uuid
+from pathlib import Path
 
 import pytest
 from sqlalchemy import text
@@ -350,3 +352,16 @@ def test_admin_create_company_checks(client, body):
 
 def test_admin_endpoints_refuse_students(client):
     assert client.post("/api/admin/companies", headers=STUDENT, json={"name": "x"}).status_code == 403
+
+
+def test_admin_create_drive_with_the_real_form_body(client, world):
+    """Step H: the exact body her Add Placement Drive form sends with an empty Package (recorded by
+    frontend/src/pages/AdminPanel.test.jsx). Only the company is swapped for this test's own."""
+    shape = json.loads((Path(__file__).parent / "data" / "admin_drive_form_empty_package.json").read_text(encoding="utf-8"))
+    body = {**shape, "company_id": str(world["company_id"]), "role": f"Role {uuid.uuid4().hex[:6]}"}
+    r = client.post("/api/admin/drives", headers=ADMIN, json=body)
+    assert r.status_code == 201, r.text
+    with get_engine().connect() as conn:
+        row = conn.execute(text("SELECT package_lpa, eligibility_criteria, campus, drive_status FROM placement_drives "
+                                "WHERE drive_id = :d"), {"d": r.json()["drive_id"]}).one()
+    assert tuple(row) == (None, None, "on-campus", "upcoming")

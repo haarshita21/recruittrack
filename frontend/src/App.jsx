@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   ClipboardList,
@@ -21,7 +21,7 @@ import {
   Upload,
 } from "lucide-react";
 
-import { getCurrentUser, getStoredToken, setStoredToken } from "./api";
+import { TOKEN_KEY, getCurrentUser, getStoredToken, setStoredToken } from "./api";
 import LoginPage from "./pages/LoginPage";
 import Dashboard from "./pages/Dashboard";
 import Companies from "./pages/Companies";
@@ -62,9 +62,12 @@ function App() {
   // Pages are switched with state (Person 1's design). The router only holds Person 2's filters in the URL
   // (?company_id=...); they are cleared when another page is opened, so one page's filter never leaks into the next.
   const navigate = useNavigate();
+  // The token the shown user was loaded with. All tabs share one token (localStorage), so another tab can change it.
+  const shownToken = useRef(null);
 
   const refreshUser = useCallback(async () => {
     const token = getStoredToken();
+    shownToken.current = token;
     if (!token) {
       setUser(null);
       setAuthChecking(false);
@@ -87,12 +90,14 @@ function App() {
 
   const handleAuthSuccess = (token, authenticatedUser) => {
     setStoredToken(token);
+    shownToken.current = token;
     setUser(authenticatedUser);
     setActivePage("Dashboard");
   };
 
   const handleLogout = useCallback(() => {
     setStoredToken("");
+    shownToken.current = "";
     setUser(null);
     setActivePage("Dashboard");
     setNotifOpen(false);
@@ -104,6 +109,31 @@ function App() {
     window.addEventListener(LOGGED_OUT_EVENT, handleLogout);
     return () => window.removeEventListener(LOGGED_OUT_EVENT, handleLogout);
   }, [handleLogout]);
+
+  // Step H: another tab logged in as someone else (or out). Every request already uses the new token, so this tab
+  // must not keep showing the old user's menu: load the new user (/api/auth/me) and start again on the Dashboard,
+  // or show the login page if the token is gone. "storage" fires in every OTHER tab when localStorage changes;
+  // the check on focus is a fallback in case an event was missed.
+  useEffect(() => {
+    const reload = () => {
+      if (getStoredToken() === shownToken.current) return;
+      setActivePage("Dashboard");
+      setNotifOpen(false);
+      navigate({ search: "" }, { replace: true });
+      setUser(null);
+      setAuthChecking(true);
+      refreshUser();
+    };
+    const onStorage = (e) => {
+      if (e.key === TOKEN_KEY || e.key === null) reload(); // null = the whole storage was cleared
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", reload);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", reload);
+    };
+  }, [navigate, refreshUser]);
 
   const triggerDataRefresh = () => {
     setDataVersion((v) => v + 1);

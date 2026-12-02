@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router";
 import { Filter } from "lucide-react";
 import { api } from "../api/client.js";
 import TopicChart from "../components/TopicChart.jsx";
+import { difficultyLabel } from "../difficulty";
 
 const dash = (value, unit = "") => (value === null || value === undefined ? "–" : `${value}${unit}`); // – = not recorded
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -129,7 +130,7 @@ function Results({ drives, topics, platforms, levels }) {
         <tbody>
           {levels.filter((l) => l.assessment_count > 0).map((l) => (
             <tr key={l.difficulty_level ?? "none"}>
-              <th scope="row">{l.difficulty_level ?? "not recorded"}</th>
+              <th scope="row">{difficultyLabel(l.difficulty_level) ?? "not recorded"}</th>
               <td>{l.assessment_count}</td>
               <td>{dash(l.avg_duration, " min")}</td>
               <td>{dash(l.avg_question_count)}</td>
@@ -170,7 +171,7 @@ function Results({ drives, topics, platforms, levels }) {
                     <td>{a.round_no}</td>
                     <th scope="row">{a.type}</th>
                     <td>{dash(a.duration, " min")}</td>
-                    <td>{dash(a.difficulty_level)}</td>
+                    <td>{dash(difficultyLabel(a.difficulty_level))}</td>
                     <td>{dash(a.platform)}</td>
                     <td>{dash(a.question_count)}</td>
                     <td>{a.topics.length ? a.topics.join(", ") : "–"}</td>

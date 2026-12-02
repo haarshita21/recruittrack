@@ -102,6 +102,7 @@
 .p2 .bad { background: #ffecee; outline: 2px solid #c43d45; outline-offset: -2px; font-weight: 700; color: #b42332 !important; }
 .p2 .p2-result { border-left: 4px solid var(--rt-sage, #6b9e78); }
 .p2 .p2-result h3 { color: var(--rt-sage-deep, #447250); }
+.p2 .p2-label { margin: 0 0 6px; font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #8a98a8; }
 
 /* ---------- Recruitment Intelligence search results ---------- */
 .p2 .results { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }

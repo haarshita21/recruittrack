@@ -53,7 +53,7 @@ describe("the list", () => {
     api.approvedExperiences.mockResolvedValue({ items: [item(1, { questions: ["Explain joins"], difficulty: "hard" })] });
     open();
     expect(await screen.findByText("Explain joins")).toBeTruthy();
-    expect(screen.getByText("Difficulty: hard")).toBeTruthy();
+    expect(screen.getByText("Difficulty: Hard")).toBeTruthy();
   });
 
   it("never shows identity fields, even if the backend sent them by mistake", async () => {

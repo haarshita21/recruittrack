@@ -10,6 +10,7 @@ import { Filter } from "lucide-react";
 import { api } from "../api/client.js";
 import { externalLabel } from "../sources.js";
 import { TOPICS } from "../topics.js";
+import { difficultyLabel } from "../difficulty";
 
 const LIMIT = 100; // the API's maximum
 // badge colour per source verification (her verify-badge classes)
@@ -137,7 +138,7 @@ function ExperienceCard({ item }) {
         <ul className="questions">{item.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
       )}
       <div className="topics-cloud">
-        {item.difficulty && <span className="count-pill">Difficulty: {item.difficulty}</span>}
+        {item.difficulty && <span className="count-pill">Difficulty: {difficultyLabel(item.difficulty)}</span>}
         {item.topics.map((t) => <span key={t} className="topic-pill">{t}</span>)}
         {item.question_types.map((q) => <span key={q} className="count-pill">{q} questions</span>)}
       </div>

@@ -136,11 +136,16 @@ function Import() {
 
       {result && (
         <div className="panel p2-result" role="status">
-          <h3>Imported (batch {result.batch_id}): {file.name}</h3>
-          <ul>
-            {Object.entries(result.added).map(([name, n]) => <li key={name}>{SHEET_LABEL[name]}: {n} added</li>)}
-          </ul>
-          <p>{result.duplicates_skipped} duplicate rows skipped.</p>
+          <h3>Imported: {file.name} <span className="item-number">batch {result.batch_id}</span></h3>
+          {/* Step H: her small uppercase labels with the numbers under them, not a big plain list */}
+          <dl className="facts">
+            {Object.entries(result.added).map(([name, n]) => (
+              <div key={name}><dt>{SHEET_LABEL[name]}</dt><dd>{n} added</dd></div>
+            ))}
+          </dl>
+          <div className="topics-cloud">
+            <span className="count-pill">{result.duplicates_skipped} duplicate rows skipped</span>
+          </div>
         </div>
       )}
 

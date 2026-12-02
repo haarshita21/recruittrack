@@ -115,8 +115,15 @@ function Analytics({ dataVersion }) {
     REJECTED: "#b84a4a",
     WITHDRAWN: "#7f8799",
   };
+  // The API keeps her old codes (REJECTED = final_status 'not_selected'); the legend shows the report's words.
+  const outcomeLabels = {
+    SELECTED: "Selected",
+    REJECTED: "Not selected",
+    IN_PROGRESS: "In progress",
+    WITHDRAWN: "Withdrawn",
+  };
   const outcomeChartData = {
-    labels: outcome_counts.map((o) => o.outcome),
+    labels: outcome_counts.map((o) => outcomeLabels[o.outcome] || o.outcome),
     datasets: [
       {
         data: outcome_counts.map((o) => o.count),

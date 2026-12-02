@@ -1,7 +1,7 @@
 // Merged app: "" = same origin. In development Vite forwards /api to FastAPI on port 8000 (vite.config.js), so both
 // halves of the website use one backend through one address and need no CORS.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
-const TOKEN_KEY = "recruittrack_auth_token";
+export const TOKEN_KEY = "recruittrack_auth_token"; // shared by every tab of this browser (localStorage)
 
 export function getStoredToken() {
   return localStorage.getItem(TOKEN_KEY) || "";

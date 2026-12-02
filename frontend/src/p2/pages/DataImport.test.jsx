@@ -145,7 +145,7 @@ describe("confirm", () => {
   it("sends exactly the previewed bytes and token, then shows the summary", async () => {
     await ask();
     fireEvent.click(button("Confirm import"));
-    expect((await screen.findByRole("status")).textContent).toMatch(/batch 5.*drives\.xlsx.*Companies: 1 added.*1 duplicate rows skipped/);
+    expect((await screen.findByRole("status")).textContent).toMatch(/drives\.xlsx batch 5.*Companies1 added.*1 duplicate rows skipped/);
     const [bytes, token, name] = api.importConfirm.mock.calls[0];
     expect(bytes).toBe(api.importPreview.mock.calls[0][0]);
     expect([token, name]).toEqual(["tok", "drives.xlsx"]);

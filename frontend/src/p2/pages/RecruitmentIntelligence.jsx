@@ -191,7 +191,9 @@ function External() {
         difficulty: form.difficulty || null,
         topics: form.topics,
       }));
-      setForm((f) => ({ ...EMPTY, drive: f.drive, url: f.url, date: f.date })); // the same post may describe another round
+      // the same post may describe another round: keep drive and link. The date is cleared (Step H): our AI suggestions
+      // never contain a date, so it is always typed by the admin and must not carry over to the next round unseen.
+      setForm((f) => ({ ...EMPTY, drive: f.drive, url: f.url }));
       setPost("");
       filled(filledBy === "page" || filledBy === "link" ? "link" : null);
       setBefore(null);
@@ -302,7 +304,7 @@ function External() {
           </label>
           <label className="form-field">
             Date of the round, or of the post if unknown
-            <input className="plain-input" type="date" required max={todayInIndia()} {...field("date")} />
+            <input className="plain-input" type="date" required max={todayInIndia()} autoComplete="off" {...field("date")} />
           </label>
           <label className="form-field">
             Difficulty <span className="muted small">(optional)</span>

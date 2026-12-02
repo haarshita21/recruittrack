@@ -67,3 +67,14 @@ def test_exactly_max_length_accepted():
     # boundary: the limit is "at most 10,000", so 10,000 itself must pass
     result = tag_experience("a" * 10000)
     assert len(result["cleaned_text"]) == 10000
+
+
+@pytest.mark.parametrize("text", ["They asked a DP question on coins.", "I solved it with dp.",
+                                  "A dynamic programming problem.", "Dynamic Programming was the last round."])
+def test_dp_and_dynamic_programming_tag_dsa(text):
+    """Step H: the click-through found that "DP" (short for dynamic programming) was not tagged."""
+    assert "DSA" in tag_experience(text)["topics"]
+
+
+def test_dp_only_as_a_whole_word():
+    assert tag_experience("We spoke about UDP and the ADP payroll system.")["topics"] == ["Computer Networks"]

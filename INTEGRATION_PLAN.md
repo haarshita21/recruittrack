@@ -202,3 +202,24 @@ Done by the human with the commands from the chat. Result: branch `person2-integ
 3. `CLAUDE.md`: update the current-status section for the merged repo.
 4. Human: push `person2-integration` and open a pull request into `person1-fastapi` (or `main`, as agreed with
    Person 1). Person 1 reviews. Nobody pushes to `main` directly.
+
+### Step H: fixes from the full click-through (added 2 Dec 2026)
+
+1. Two tabs: logging in as someone else in a second tab left the first tab showing the old user's menu while its
+   requests used the new token. `App.jsx` listens for the `storage` event (and re-checks on focus): token changed ->
+   reload the user with `/api/auth/me` and go to the Dashboard; token gone -> login page.
+2. Empty Package still gave 422: **not a code bug.** The backend on port 8000 had been started at 18:18 (after Step E,
+   without `--reload`) and was still running pre-E2 code; the current code answers 201/NULL. Test with the exact body
+   her form sends: `AdminPanel.test.jsx` records it, `backend/tests/data/admin_drive_form_empty_package.json` holds
+   it, `test_person1_api.py` posts it. **Restart uvicorn after pulling code** (or use `--reload`).
+3. "Example Tech" (company 1 / drive 1) removed from `sql/seed_merged.sql` and from `recruittrack_merged`. The tests
+   no longer need it: `conftest.py` makes a throwaway "Pytest Company ..." + drive at start and deletes it at the end.
+4. Analytics legend: Selected / Not selected / In progress / Withdrawn (API codes unchanged, translated in the page).
+5. Difficulty shown as Easy / Medium / Hard on Person 2's pages (`src/p2/difficulty.js`).
+6. Tagger: "DP" tags DSA ("dynamic programming" already did). Redaction experiment output unchanged.
+7. Date of the round: empty at start and cleared after every submission (Submit Experience and Recruitment
+   Intelligence; the old value carried over), `autocomplete="off"`. The AI suggestions never contain a date.
+8. AI suggestion box: no database ids; drive buttons only when the chosen drive is not one of the AI company's drives.
+9. Submit Experience and Data Import result boxes use her small labels and pills.
+10. Click-through test rows deleted from `recruittrack_merged` (MySQL + MongoDB), after a backup.
+11. **Check:** `pytest`, `npm test`, `npm run build`; click-through again after restarting the backend.

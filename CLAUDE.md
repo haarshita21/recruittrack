@@ -24,6 +24,9 @@ auto-tagged by NLP.
 - **Never run `database/schema.sql`** (Person 1's old schema, DROP TABLE on every table). Never load `dev_stubs.sql` or
   `migrate_*.sql` into the merged databases. Never touch `recruittrack` / `recruittrack_demo` from this folder.
 - **Tests (Step G):** 933 backend passed (2 Whisper tests skipped, opt-in), 180 frontend passed, build ok.
+- **Step H (fixes from the click-through, INTEGRATION_PLAN.md) done, waiting for the human's commit:** 939 backend
+  passed, 187 frontend passed, build ok. "Example Tech" is gone from the dev data; tests make their own throwaway
+  drive (`conftest.py`). The backend on :8000 must be restarted to run current code (it had been running pre-E2 code).
 - **Still pending:**
   - *Hand-over (human):* push `person2-integration`, open a pull request into `person1-fastapi` (or `main`, as agreed);
     Person 1 reviews. Nobody pushes to `main` directly.

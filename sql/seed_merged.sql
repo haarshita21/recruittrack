@@ -4,9 +4,9 @@
 -- Not re-runnable on purpose: a second run stops at the first duplicate id instead of changing anything.
 USE recruittrack_merged;
 
-INSERT INTO companies (company_id, name) VALUES (1, 'Example Tech');
-
-INSERT INTO placement_drives (drive_id, company_id, year, role) VALUES (1, 1, 2026, 'SDE Intern');
+-- No company or drive here (Step H): a made-up "Example Tech" showed up on every page next to the real data. The
+-- backend tests make their own throwaway company + drive (backend/tests/conftest.py) and delete it afterwards.
+-- Companies and drives come from scripts/load_sample_data.py, the Excel import or the Admin Panel.
 
 INSERT INTO students (student_id, first_name, last_name, branch, graduation_year)
 VALUES (1, 'Test', 'Student', 'ISE', 2026);

@@ -1,7 +1,7 @@
 """API tests for submitting and listing experiences (shared setup is in conftest.py)."""
 from datetime import date, datetime, timedelta, timezone
 
-from conftest import ADMIN, ALUMNI, STUDENT, needs_databases, query
+from conftest import ADMIN, ALUMNI, STUDENT, TEST_DRIVE_ID, needs_databases, query
 
 from backend.database.mongo import get_experiences_collection
 from backend.routes import experiences as experiences_module
@@ -24,7 +24,7 @@ def count_rows():
 
 def test_submit_returns_201_pending_redacted_and_saved_in_both_dbs(submit):
     r = submit("Priya Nair asked about SQL joins. Mail me at me@example.com")
-    assert r.status_code == 201
+    assert r.status_code == 201, r.text
     body = r.json()
     assert body["moderation_status"] == "pending"
     assert "me@example.com" not in body["text"] and "[EMAIL REDACTED]" in body["text"]
@@ -40,7 +40,7 @@ def test_submit_returns_201_pending_redacted_and_saved_in_both_dbs(submit):
     assert row.student_id == 1  # taken from the logged-in user, not the request body
 
 
-VALID = {"drive_id": 1, "round_name": "R1", "experience_date": "2025-08-19", "experience_text": "SQL joins"}
+VALID = {"drive_id": TEST_DRIVE_ID, "round_name": "R1", "experience_date": "2025-08-19", "experience_text": "SQL joins"}
 
 
 def test_submit_unknown_drive_is_400(client):
@@ -91,7 +91,7 @@ def test_rejected_is_not_listed(client, submit, approve):
 def test_filters_by_topic_and_drive(client, submit, approve):
     eid = submit("They asked about deadlock and paging in operating systems.").json()["experience_id"]
     approve(eid)
-    assert eid in listed_ids(client, "?topic=Operating Systems&drive_id=1")
+    assert eid in listed_ids(client, f"?topic=Operating Systems&drive_id={TEST_DRIVE_ID}")
     assert eid not in listed_ids(client, "?topic=HR")
     assert client.get("/api/experiences?topic=Cooking").status_code == 422
 
@@ -138,7 +138,7 @@ def test_future_experience_date_is_422_and_stores_nothing(client):
 def test_today_is_accepted(client, created):
     today = experiences_module.today_in_india().isoformat()
     r = client.post("/api/experiences", headers=ALUMNI, json={**VALID, "experience_date": today})
-    assert r.status_code == 201
+    assert r.status_code == 201, r.text
     created.append(r.json()["experience_id"])
 
 

@@ -19,6 +19,7 @@ TOPIC_KEYWORDS = {
         "graph",
         "graphs",
         "dynamic programming",
+        "dp",  # short for dynamic programming (Step H); whole word only, so not inside "udp" or "adp"
         "recursion",
         "sorting",
         "searching",

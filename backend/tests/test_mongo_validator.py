@@ -7,7 +7,7 @@ import uuid
 import pytest
 from pymongo.errors import WriteError
 
-from conftest import ALUMNI, needs_databases, query
+from conftest import ALUMNI, TEST_DRIVE_ID, needs_databases, query
 
 from backend.database import mongo
 from backend.database.mongo import EXPERIENCES_VALIDATOR, get_experiences_collection, get_mongo_db
@@ -95,7 +95,7 @@ def test_rejected_document_rolls_back_the_mysql_insert(client, monkeypatch):
     before = counts()
 
     r = client.post("/api/experiences", headers=ALUMNI, json={
-        "drive_id": 1, "round_name": "R1", "experience_date": "2025-08-19", "experience_text": "SQL joins"})
+        "drive_id": TEST_DRIVE_ID, "round_name": "R1", "experience_date": "2025-08-19", "experience_text": "SQL joins"})
 
     assert r.status_code == 503
     assert counts() == before

@@ -119,7 +119,7 @@ describe("possible names", () => {
     const c = await card(5);
     expect(c.querySelector(".questions").textContent).toBe("Zubin: explain joins");
     expect(c.querySelector(".questions mark").textContent).toBe("Zubin");
-    expect(within(c).getByText("Difficulty: hard")).toBeTruthy();
+    expect(within(c).getByText("Difficulty: Hard")).toBeTruthy();
   });
 
   it("shows no warning when there are none", async () => {

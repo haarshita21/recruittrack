@@ -9,7 +9,7 @@ import wave
 
 import pytest
 
-from conftest import ADMIN, ALUMNI, STUDENT, needs_databases
+from conftest import ADMIN, ALUMNI, STUDENT, TEST_DRIVE_ID, needs_databases
 
 from backend.database.mongo import get_experiences_collection
 from backend.routes import transcribe as transcribe_route
@@ -192,7 +192,7 @@ def test_reviewed_transcript_is_submitted_as_audio_and_redacted(client, fake_stt
 
     edited = transcript + " Then they asked about indexing."  # the user's review/edit step
     r = client.post("/api/experiences", headers=ALUMNI, json={
-        "drive_id": 1, "round_name": "Technical 1", "experience_date": "2025-08-19",
+        "drive_id": TEST_DRIVE_ID, "round_name": "Technical 1", "experience_date": "2025-08-19",
         "experience_text": edited, "input_mode": "audio"})
     assert r.status_code == 201
     created.append(r.json()["experience_id"])

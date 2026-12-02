@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
 import { todayInIndia } from "../dates.js";
+import { difficultyLabel } from "../difficulty";
 import { useRecorder } from "../hooks/useRecorder.js";
 import { useSpeechRecognition } from "../hooks/useSpeechRecognition.js";
 
@@ -148,6 +149,8 @@ export default function SubmitExperience({ login }) {
         difficulty: difficulty || null,
       });
       setResult(saved);
+      // Step H: the date is cleared too, so the next experience never silently reuses the last one's date
+      setForm((f) => ({ ...f, experience_date: "" }));
       setText("");
       setQuestions("");
       setDifficulty("");
@@ -198,7 +201,7 @@ export default function SubmitExperience({ login }) {
           <label className="form-field">
             Date of the round
             <input className="plain-input"
-              name="experience_date" type="date" required max={todayInIndia()}
+              name="experience_date" type="date" required max={todayInIndia()} autoComplete="off"
               value={form.experience_date} onChange={updateField}
             />
           </label>
@@ -266,16 +269,20 @@ export default function SubmitExperience({ login }) {
               <p>No known company was recognised: choose the drive yourself.</p>
             ) : suggestion.drives.length === 0 ? (
               <p>Company: {suggestion.company}, but it has no drives yet: choose the drive yourself.</p>
+            ) : suggestion.drives.some((d) => String(d.drive_id) === form.drive_id) ? (
+              // Step H: the chosen drive already fits the AI's company, so no drive hint (and never a database id)
+              <p>Company: {suggestion.company} (fits the drive you chose).</p>
             ) : (
               <p>
-                Company: {suggestion.company}. Choose your drive:{" "}
+                {form.drive_id ? "The text mentions" : "Company:"} {suggestion.company}
+                {form.drive_id ? ", not the company of the drive you chose. Its drives: " : ". Choose your drive: "}
                 {suggestion.drives.map((d) => (
                   <button
-                    key={d.drive_id} type="button" aria-pressed={form.drive_id === String(d.drive_id)}
-                    className={`pill-button${form.drive_id === String(d.drive_id) ? " active" : ""}`} style={{ margin: "4px 6px 0 0" }}
+                    key={d.drive_id} type="button"
+                    className="pill-button" style={{ margin: "4px 6px 0 0" }}
                     onClick={() => setForm({ ...form, drive_id: String(d.drive_id) })}
                   >
-                    {d.role} {d.year} (drive {d.drive_id})
+                    {d.role} {d.year}
                   </button>
                 ))}
               </p>
@@ -307,16 +314,24 @@ export default function SubmitExperience({ login }) {
       </form>
 
       {result && (
-        <div className="panel p2-result">
-          <h3>Submitted. Waiting for moderation (#{result.experience_id})</h3>
+        // Step H: laid out like an experience card (small labels, pills), not as big plain text
+        <div className="panel p2-result" role="status">
+          <h3>Submitted. Waiting for moderation <span className="item-number">#{result.experience_id}</span></h3>
           <p className="muted small">This is exactly what was stored after anonymisation:</p>
           <blockquote>{result.text}</blockquote>
-          {result.questions?.length > 0 && <ul>{result.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>}
-          {result.difficulty && <p>Difficulty: {result.difficulty}</p>}
-          <p>
-            Topics: {result.topics.length ? result.topics.join(", ") : "none detected"}
-            {result.question_types.length > 0 && <> · Question types: {result.question_types.join(", ")}</>}
-          </p>
+          {result.questions?.length > 0 && (
+            <>
+              <p className="p2-label">Questions asked</p>
+              <ul className="questions">{result.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
+            </>
+          )}
+          <div className="topics-cloud">
+            {result.difficulty && <span className="count-pill">Difficulty: {difficultyLabel(result.difficulty)}</span>}
+            {result.topics.length
+              ? result.topics.map((t) => <span key={t} className="topic-pill">{t}</span>)
+              : <span className="muted small">Topics: none detected</span>}
+            {result.question_types.map((q) => <span key={q} className="count-pill">{q} questions</span>)}
+          </div>
         </div>
       )}
       </div>

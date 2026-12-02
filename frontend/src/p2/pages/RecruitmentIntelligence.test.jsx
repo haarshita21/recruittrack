@@ -126,6 +126,20 @@ describe("submitting", () => {
     expect(screen.getByLabelText(/Summary in your own/).maxLength).toBe(1000);
   });
 
+  it("starts with an empty date and clears it after a submission (Step H)", async () => {
+    await open();
+    expect(value(/Date of the round/)).toBe("");
+    type(/Company without/, "2");
+    type(/Address/, "https://r.com/x");
+    type(/Summary in your own/, "SQL joins, my words");
+    type(/^Round/, "HR");
+    type(/Date of the round/, "2025-08-19");
+    submit();
+    await screen.findByText(/#77/);
+    expect(value(/Date of the round/)).toBe("");
+    expect(value(/Address/)).toBe("https://r.com/x"); // the same post may describe another round
+  });
+
   it("refuses a future date", async () => {
     await fill();
     type(/Date of the round/, "2999-01-01");

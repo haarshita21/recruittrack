@@ -7,7 +7,7 @@ import logging
 import httpx
 import pytest
 
-from conftest import ADMIN, ALUMNI, STUDENT, needs_databases, query
+from conftest import ADMIN, ALUMNI, STUDENT, TEST_COMPANY_NAME, TEST_DRIVE_ID, needs_databases, query
 
 from backend.database.mongo import get_experiences_collection
 from backend.services import structure
@@ -273,14 +273,14 @@ def post(client, text="They asked SQL joins.", headers=ALUMNI):
 
 @needs_databases
 def test_endpoint_returns_suggestions_with_the_companys_drives_and_stores_nothing(client, groq):
-    name = query("SELECT c.name FROM companies c JOIN placement_drives d ON d.company_id = c.company_id WHERE d.drive_id = 1")[0][0]
+    name = TEST_COMPANY_NAME
     groq.reply["company"] = name
     counts = lambda: (query("SELECT COUNT(*) FROM student_experiences")[0][0], get_experiences_collection().count_documents({}))
     before = counts()
     r = post(client)
     assert r.status_code == 200
     assert r.json()["company"] == name
-    assert 1 in [d["drive_id"] for d in r.json()["drives"]]
+    assert TEST_DRIVE_ID in [d["drive_id"] for d in r.json()["drives"]]
     assert set(r.json()["drives"][0]) == {"drive_id", "year", "role"}
     assert counts() == before
 
@@ -325,7 +325,7 @@ def test_submitting_works_without_groq(client, submit, monkeypatch):
 
 # --- submitting the reviewed suggestions ---------------------------------------
 
-BODY = {"drive_id": 1, "round_name": "Technical 1", "experience_date": "2025-08-19", "experience_text": "They asked SQL joins."}
+BODY = {"drive_id": TEST_DRIVE_ID, "round_name": "Technical 1", "experience_date": "2025-08-19", "experience_text": "They asked SQL joins."}
 
 
 @needs_databases
@@ -393,9 +393,9 @@ def test_the_model_is_told_to_drop_contact_details(groq):
 
 @needs_databases
 def test_the_endpoint_with_an_unfinished_answer(client, groq, caplog):
-    groq.answers = [unfinished(cleaned_text="They asked about SQL joins.", company="Example Tech")]
+    groq.answers = [unfinished(cleaned_text="They asked about SQL joins.", company=TEST_COMPANY_NAME)]
     r = post(client)
-    assert r.status_code == 200 and r.json()["company"] == "Example Tech" and r.json()["drives"]
+    assert r.status_code == 200 and r.json()["company"] == TEST_COMPANY_NAME and r.json()["drives"]
     groq.answers = [unfinished(round_name="SECRET-ANSWER")] * 2
     r = post(client)
     assert r.status_code == 502 and "SECRET-ANSWER" not in r.text + caplog.text

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import App from "./App.jsx";
-import { getStoredToken, setStoredToken } from "./api.js";
+import { TOKEN_KEY, getStoredToken, setStoredToken } from "./api.js";
 
 vi.mock("./pages/Dashboard", () => ({ default: () => <p>Dashboard stub</p> }));
 vi.mock("./pages/Companies", () => ({ default: () => <p>Companies stub</p> }));
@@ -196,5 +196,39 @@ describe("login quick-fill chips", () => {
     await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Alumni (Ananya)" })));
     expect(fields()[0].value).toBe("ananya@recruittrack.test");
     expect(fields()[1].value).toBe("");
+  });
+});
+
+describe("two tabs share one login (Step H)", () => {
+  // What the browser does when ANOTHER tab writes the token: this tab's localStorage changes, then a storage event
+  async function otherTabSets(token, user) {
+    fakeBackend(user);
+    setStoredToken(token);
+    await act(async () => window.dispatchEvent(new StorageEvent("storage", { key: TOKEN_KEY, newValue: token || null })));
+  }
+
+  it("shows the new user's menu when another tab logs in as someone else", async () => {
+    await openAs("admin");
+    await openPage("Verification Queue");
+    await otherTabSets("token-for-alumni", USERS.alumni);
+    await screen.findByText("Dashboard stub");
+    expect(navLabels()).toContain("Submit Experience");
+    expect(navLabels()).not.toContain("Verification Queue");
+    expect(calls.some((c) => c.url === "/api/auth/me" && c.auth === "Bearer token-for-alumni")).toBe(true);
+  });
+
+  it("goes to the login page when another tab logs out", async () => {
+    await openAs("admin");
+    await otherTabSets("", USERS.admin);
+    expect((await screen.findAllByRole("button", { name: /sign in|log in/i })).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Dashboard stub")).toBeNull();
+  });
+
+  it("ignores other keys and an unchanged token (focus)", async () => {
+    await openAs("admin");
+    const before = calls.length;
+    await act(async () => window.dispatchEvent(new StorageEvent("storage", { key: "something_else" })));
+    await act(async () => window.dispatchEvent(new Event("focus")));
+    expect(calls.length).toBe(before);
   });
 });

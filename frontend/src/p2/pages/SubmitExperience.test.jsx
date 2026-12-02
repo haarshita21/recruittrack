@@ -113,6 +113,17 @@ describe("role check", () => {
 });
 
 describe("date of the round", () => {
+  it("starts empty and is empty again after a submission (Step H)", async () => {
+    render(<SubmitExperience login={ALUMNI} />);
+    expect(screen.getByLabelText("Date of the round").value).toBe("");
+    expect(screen.getByLabelText("Date of the round").required).toBe(true);
+    await fillForm("2025-08-19");
+    fireEvent.change(textbox(), { target: { value: "SQL joins" } });
+    submitForm();
+    await waitFor(() => expect(api.submitExperience).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByLabelText("Date of the round").value).toBe(""));
+  });
+
   it("limits the date picker to today", () => {
     render(<SubmitExperience login={ALUMNI} />);
     expect(screen.getByLabelText("Date of the round").max).toBe(todayInIndia());
@@ -140,7 +151,7 @@ describe("input_mode sent to the backend", () => {
     await fillForm();
     fireEvent.change(textbox(), { target: { value: "SQL joins" } });
     submitForm();
-    await screen.findByText(/Waiting for moderation \(#5\)/);
+    expect((await screen.findByText(/Waiting for moderation/)).textContent).toBe("Submitted. Waiting for moderation #5");
     expect(sentMode()).toBe("text");
   });
 
@@ -273,7 +284,7 @@ describe("AI suggestions", () => {
     type("They asked about SQL joins. Edited.");
     fireEvent.change(questionsBox(), { target: { value: " Explain joins \n\n" } });
     fireEvent.change(screen.getByLabelText(/Difficulty/), { target: { value: "easy" } });
-    fireEvent.click(screen.getByRole("button", { name: "SDE 2025 (drive 8)" }));
+    fireEvent.click(screen.getByRole("button", { name: "SDE 2025" }));
     submitForm();
     await screen.findByText(/Waiting for moderation/);
     expect(api.submitExperience.mock.calls[0][0]).toMatchObject({
@@ -305,6 +316,19 @@ describe("AI suggestions", () => {
     api.structure.mockResolvedValue({ ...SUGGESTION, drives: [{ drive_id: 7, year: 2026, role: "SDE" }] });
     fireEvent.click(ai());
     await waitFor(() => expect(driveBox().value).toBe("7"));
+  });
+
+  it("never shows a database id, and hints at a drive only when the chosen one doesn't fit (Step H)", async () => {
+    render(<SubmitExperience login={ALUMNI} />);
+    await fillForm(); // drive 1 = Example Tech, not one of the suggested drives 7 / 8
+    type("x");
+    fireEvent.click(ai());
+    await screen.findByText(/not the company of the drive you chose/);
+    expect(document.body.textContent).not.toMatch(/drive \d|\(drive/);
+    fireEvent.click(screen.getByRole("button", { name: "SDE 2026" }));
+    expect(driveBox().value).toBe("7");
+    await screen.findByText(/fits the drive you chose/);
+    expect(screen.queryByRole("button", { name: "SDE 2025" })).toBeNull();
   });
 
   it("says so when the company is unknown", async () => {
